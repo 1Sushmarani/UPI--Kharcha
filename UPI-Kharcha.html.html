@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#4f46e5">
+    <title>UPI Kharcha - Expense Tracker</title>
+    <style>
+        /* ============================================================================
+           1. DESIGN TOKENS & RESET (100% Offline Self-Contained Native CSS)
+           ============================================================================ */
+        :root {
+            --bg-page: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --brand-primary: #4f46e5;
+            --brand-primary-dark: #4338ca;
+            --brand-light: #eef2ff;
+            --brand-border: #c7d2fe;
+            --danger: #e11d48;
+            --danger-bg: #ffe4e6;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(79, 70, 229, 0.14);
+            --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.1);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            overscroll-behavior-y: none;
+            line-height: 1.4;
+        }
+
+        /* ============================================================================
+           2. APP SHELL CONTAINER
+           ============================================================================ */
+        .app-shell {
+            width: 100%;
+            max-width: 460px;
+            background: var(--bg-surface);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: var(--shadow-lg);
+        }
+
+        @media (min-width: 500px) {
+            .app-shell {
+                min-height: 820px;
+                margin: 16px 0;
+                border-radius: 32px;
+                border: 1px solid var(--border-color);
+                overflow: hidden;
+            }
+        }
+
+        /* ============================================================================
+           3. HEADER & TOP PERSON FILTER BAR
+           ============================================================================ */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(79, 70, 229, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .header-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--brand-primary);
+            background: var(--brand-light);
+            padding: 2px 8px;
+            border-radius: 99px;
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .period-select {
+            appearance: none;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-clear-sample {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 7px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+
+        .btn-clear-sample:active {
+            transform: scale(0.95);
+        }
+
+        .btn-clear-sample.hidden {
+            display: none;
+        }
+
+        /* 3-Pill Person Filter Bar (All / Sushma / Omuuu) */
+        .person-filter-bar {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .person-filter-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .person-segmented {
+            display: inline-flex;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 99px;
+            gap: 2px;
+        }
+
+        .person-filter-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 99px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .person-filter-btn.active {
+            background: #ffffff;
+            color: var(--brand-primary);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+        }
+
+        .person-filter-btn[data-person="Sushma"].active {
+            color: #be185d;
+        }
+
+        .person-filter-btn[data-person="Omuuu"].active {
+            color: #1d4ed8;
+        }
+
+        /* ============================================================================
+           4. TOAST NOTIFICATION
+           ============================================================================ */
+        .toast {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 99px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ============================================================================
+           5. MAIN SCROLLABLE AREA & VIEWS
+           ============================================================================ */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 96px 16px;
+        }
+
+        .tab-view {
+            display: none;
+            animation: fadeSlide 0.18s ease-out;
+        }
+
+        .tab-view.active {
+            display: block;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================================================================
+           6. VIEW 1: ADD EXPENSE TAB
+           ============================================================================ */
+        .hero-strip {
+            background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 16px;
+            cursor: pointer;
+        }
+
+        .hero-strip-label {
+            font-size: 12px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .hero-strip-amount {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-top: 2px;
+        }
+
+        .hero-strip-pill {
+            background: rgba(255, 255, 255, 0.18);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            margin-bottom: 9px;
+        }
+
+        .section-label span.highlight {
+            color: var(--brand-primary);
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 13px;
+        }
+
+        /* Paid By Toggle Pills (Sushma Pink / Omuuu Blue) */
+        .person-toggle-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .person-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 10px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .person-pill:active {
+            transform: scale(0.97);
+        }
+
+        .person-pill.selected-sushma {
+            background: #fdf2f8;
+            border-color: #db2777;
+            color: #be185d;
+            box-shadow: 0 2px 6px rgba(219, 39, 119, 0.14);
+        }
+
+        .person-pill.selected-omuuu {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
+        }
+
+        .person-badge-sushma {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #fce7f3;
+            color: #be185d;
+        }
+
+        .person-badge-omuuu {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        /* Large Amount Input Card */
+        .amount-box {
+            background: var(--bg-subtle);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            text-align: center;
+            margin-bottom: 16px;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .amount-box:focus-within {
+            border-color: var(--brand-primary);
+            background: #ffffff;
+        }
+
+        .amount-input-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 4px;
+        }
+
+        .currency-symbol {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+
+        .amount-input {
+            width: 190px;
+            border: none;
+            background: transparent;
+            font-size: 38px;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-align: center;
+            outline: none;
+        }
+
+        .amount-input::placeholder {
+            color: #cbd5e1;
+        }
+
+        /* Payment Mode Pills (PhonePe FIRST, Net Cash RIGHT BESIDE IT) */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .app-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 8px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .app-pill:active {
+            transform: scale(0.96);
+        }
+
+        .app-pill.selected {
+            background: var(--brand-light);
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.14);
+        }
+
+        .app-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* 8 Category Selector Grid */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .cat-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 4px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .cat-chip:active {
+            transform: scale(0.95);
+        }
+
+        .cat-chip.selected {
+            background: var(--brand-light);
+            border-color: var(--brand-primary);
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.14);
+        }
+
+        .cat-icon-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .cat-chip-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .cat-chip.selected .cat-chip-label {
+            color: var(--brand-primary);
+        }
+
+        /* Note & Date Inputs */
+        .meta-row {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .field-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: var(--bg-subtle);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+        }
+
+        .text-input:focus {
+            border-color: var(--brand-primary);
+            background: #ffffff;
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: var(--radius-lg);
+            background: var(--brand-primary);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+
+        .btn-save:hover {
+            background: var(--brand-primary-dark);
+        }
+
+        .btn-save:active {
+            transform: scale(0.98);
+        }
+
+        /* ============================================================================
+           7. VIEW 2: CATEGORIES BREAKDOWN TAB
+           ============================================================================ */
+        .summary-banner {
+            background: #0f172a;
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .summary-banner-label {
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .summary-banner-total {
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .summary-count-box {
+            background: #1e293b;
+            padding: 8px 14px;
+            border-radius: 12px;
+            text-align: right;
+        }
+
+        .summary-count-box span {
+            display: block;
+            font-size: 10px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .summary-count-box strong {
+            font-size: 16px;
+            color: #ffffff;
+        }
+
+        .cat-card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cat-stat-card {
+            background: #ffffff;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 13px 14px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .cat-stat-card:active {
+            transform: scale(0.99);
+        }
+
+        .cat-stat-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .cat-stat-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .cat-stat-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .cat-stat-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 1px;
+        }
+
+        .cat-stat-right {
+            text-align: right;
+        }
+
+        .cat-stat-amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .cat-stat-pct {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--brand-primary);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 7px;
+            background: #f1f5f9;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        /* ============================================================================
+           8. VIEW 3: HISTORY TAB
+           ============================================================================ */
+        .history-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--brand-light);
+            color: var(--brand-primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 99px;
+        }
+
+        .btn-reset-filter {
+            background: none;
+            border: none;
+            color: var(--brand-primary);
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+        }
+
+        .btn-csv {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 13px;
+            border-radius: 99px;
+            cursor: pointer;
+        }
+
+        .btn-csv:active {
+            transform: scale(0.96);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tx-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 12px 13px;
+        }
+
+        .tx-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .tx-details {
+            min-width: 0;
+        }
+
+        .tx-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tx-sub {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 3px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .mode-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .tx-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .tx-amount {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .btn-delete {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: none;
+            background: var(--danger-bg);
+            color: var(--danger);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.12s ease;
+        }
+
+        .btn-delete:active {
+            transform: scale(0.9);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* ============================================================================
+           9. BOTTOM NAVIGATION BAR
+           ============================================================================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 460px;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            padding: 8px 12px;
+            z-index: 30;
+        }
+
+        @media (min-width: 500px) {
+            .bottom-nav {
+                position: absolute;
+            }
+        }
+
+        .nav-tab {
+            flex: 1;
+            border: none;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 6px 4px;
+            border-radius: 14px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .nav-tab-icon {
+            width: 42px;
+            height: 28px;
+            border-radius: 99px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 800;
+            transition: background 0.15s ease;
+        }
+
+        .nav-tab-label {
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .nav-tab.active {
+            color: var(--brand-primary);
+        }
+
+        .nav-tab.active .nav-tab-icon {
+            background: var(--brand-light);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- ======================================================================
+             TOP HEADER
+             ====================================================================== -->
+        <header class="app-header">
+            <div class="brand-wrap">
+                <div class="brand-logo">₹</div>
+                <div>
+                    <div class="brand-title">UPI Kharcha</div>
+                    <div id="header-total-badge" class="header-badge">Total: ₹0</div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <select id="period-select" class="period-select" aria-label="Filter Period">
+                    <option value="this-month">This Month</option>
+                    <option value="all-time">All Time</option>
+                </select>
+                <button type="button" id="btn-clear-sample" class="btn-clear-sample">Clear Sample</button>
+            </div>
+        </header>
+
+        <!-- 3-Pill Person Filter Bar (All / Sushma / Omuuu) -->
+        <div class="person-filter-bar">
+            <span class="person-filter-label">Showing:</span>
+            <div class="person-segmented" role="group" aria-label="Filter by Person">
+                <button type="button" class="person-filter-btn active" data-person="All">All</button>
+                <button type="button" class="person-filter-btn" data-person="Sushma">👩 Sushma</button>
+                <button type="button" class="person-filter-btn" data-person="Omuuu">👨 Omuuu</button>
+            </div>
+        </div>
+
+        <!-- Toast Feedback -->
+        <div id="toast" class="toast" role="status" aria-live="polite">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">Expense Saved!</span>
+        </div>
+
+        <!-- ======================================================================
+             MAIN CONTENT AREA
+             ====================================================================== -->
+        <main class="main-content">
+
+            <!-- 1. ADD EXPENSE VIEW -->
+            <section id="view-add" class="tab-view active">
+                <div id="hero-summary-card" class="hero-strip" title="Tap to view Categories">
+                    <div>
+                        <div id="hero-label" class="hero-strip-label">Spent This Month</div>
+                        <div id="hero-amount" class="hero-strip-amount">₹0</div>
+                    </div>
+                    <div class="hero-strip-pill">Categories →</div>
+                </div>
+
+                <!-- Paid By Toggle (Sushma Pink / Omuuu Blue) -->
+                <div class="section-label">
+                    <span>Paid By</span>
+                    <span id="selected-person-label" class="highlight" style="color:#be185d;">👩 Sushma</span>
+                </div>
+                <div id="person-toggle-grid" class="person-toggle-grid">
+                    <button type="button" class="person-pill selected-sushma" data-who="Sushma">
+                        <span>👩</span><span>Sushma</span>
+                    </button>
+                    <button type="button" class="person-pill" data-who="Omuuu">
+                        <span>👨</span><span>Omuuu</span>
+                    </button>
+                </div>
+
+                <!-- Large ₹ Amount Input Field -->
+                <div class="amount-box">
+                    <div class="section-label" style="justify-content: center; margin-bottom: 2px;">Enter Amount</div>
+                    <div class="amount-input-row">
+                        <span class="currency-symbol">₹</span>
+                        <input type="number" id="input-amount" class="amount-input" inputmode="decimal" step="any" placeholder="0" />
+                    </div>
+                </div>
+
+                <!-- Payment Mode Selector (PhonePe, Net Cash, GPay, Paytm, BHIM) -->
+                <div class="section-label">
+                    <span>Paid Via</span>
+                    <span id="selected-app-label" class="highlight">PhonePe</span>
+                </div>
+                <div id="app-grid" class="app-grid"></div>
+
+                <!-- 8 Category Grid Buttons -->
+                <div class="section-label">
+                    <span>Select Category</span>
+                    <span id="selected-cat-label" class="highlight">Groceries</span>
+                </div>
+                <div id="category-grid" class="category-grid"></div>
+
+                <!-- Merchant / Note & Date Picker -->
+                <div class="meta-row">
+                    <div class="field-group">
+                        <label for="input-note">Merchant / Note (Optional)</label>
+                        <input type="text" id="input-note" class="text-input" placeholder="e.g., Milk, Zomato, Auto" maxlength="40" />
+                    </div>
+                    <div class="field-group">
+                        <label for="input-date">Date</label>
+                        <input type="date" id="input-date" class="text-input" />
+                    </div>
+                </div>
+
+                <button type="button" id="btn-save-expense" class="btn-save">✓ Save Expense</button>
+            </section>
+
+            <!-- 2. CATEGORIES VIEW -->
+            <section id="view-categories" class="tab-view">
+                <div class="summary-banner">
+                    <div>
+                        <div id="cat-banner-label" class="summary-banner-label">Total Spent (This Month)</div>
+                        <div id="cat-banner-total" class="summary-banner-total">₹0</div>
+                    </div>
+                    <div class="summary-count-box">
+                        <span>Entries</span>
+                        <strong id="cat-banner-count">0</strong>
+                    </div>
+                </div>
+
+                <div class="section-label">
+                    <span>Category-Wise Breakdown</span>
+                    <span style="font-size: 11px; text-transform: none; color: var(--text-muted);">Tap category to view entries</span>
+                </div>
+
+                <div id="category-summary-list" class="cat-card-list"></div>
+            </section>
+
+            <!-- 3. HISTORY VIEW -->
+            <section id="view-history" class="tab-view">
+                <div class="history-toolbar">
+                    <div class="filter-chip">
+                        <span id="history-filter-label">All Categories</span>
+                        <button type="button" id="btn-reset-filter" class="btn-reset-filter" style="display: none;" title="Clear category filter">×</button>
+                    </div>
+                    <button type="button" id="btn-download-csv" class="btn-csv">⬇ Download CSV</button>
+                </div>
+
+                <div id="history-list" class="history-list"></div>
+            </section>
+
+        </main>
+
+        <!-- ======================================================================
+             BOTTOM NAVIGATION BAR (3 Tabs)
+             ====================================================================== -->
+        <nav class="bottom-nav" aria-label="Main Navigation">
+            <button type="button" class="nav-tab active" data-tab="add">
+                <div class="nav-tab-icon">➕</div>
+                <span class="nav-tab-label">Add</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="categories">
+                <div class="nav-tab-icon">📊</div>
+                <span class="nav-tab-label">Categories</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="history">
+                <div class="nav-tab-icon">📜</div>
+                <span class="nav-tab-label">History</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /* ============================================================================
+               1. CONFIGURATION & MASTER DATA (100% Offline Unicode Icons & Colors)
+               ============================================================================ */
+            const STORAGE_KEY = "upi_kharcha_data_v3";
+            const INIT_FLAG_KEY = "upi_kharcha_initialized_v3";
+
+            // Payment modes in exact requested order
+            const PAYMENT_APPS = [
+                { id: "PhonePe", label: "PhonePe", dotColor: "#7c3aed" },
+                { id: "Net Cash", label: "Net Cash", dotColor: "#10b981" },
+                { id: "GPay", label: "GPay", dotColor: "#3b82f6" },
+                { id: "Paytm", label: "Paytm", dotColor: "#06b6d4" },
+                { id: "BHIM", label: "BHIM", dotColor: "#f97316" }
+            ];
+
+            // 8 Core Expense Categories with crisp icons and color palettes
+            const CATEGORIES = [
+                { id: "Groceries", label: "Groceries", icon: "🛒", bg: "#dcfce7", color: "#15803d", bar: "#22c55e" },
+                { id: "Travel", label: "Travel", icon: "⛽", bg: "#e0f2fe", color: "#0369a1", bar: "#0ea5e9" },
+                { id: "Food", label: "Food", icon: "🍲", bg: "#ffedd5", color: "#c2410c", bar: "#f97316" },
+                { id: "Bills", label: "Bills", icon: "⚡", bg: "#fef3c7", color: "#b45309", bar: "#f59e0b" },
+                { id: "Shopping", label: "Shopping", icon: "🛍️", bg: "#fce7f3", color: "#be185d", bar: "#ec4899" },
+                { id: "Medical", label: "Medical", icon: "💊", bg: "#ffe4e6", color: "#be123c", bar: "#f43f5e" },
+                { id: "Recharge", label: "Recharge", icon: "📱", bg: "#ede9fe", color: "#6d28d9", bar: "#8b5cf6" },
+                { id: "Others", label: "Others", icon: "📦", bg: "#f1f5f9", color: "#334155", bar: "#64748b" }
+            ];
+
+            /* ============================================================================
+               2. APPLICATION STATE
+               ============================================================================ */
+            let expenses = [];
+            let selectedPerson = "Sushma";   // "Sushma" | "Omuuu"
+            let personFilter = "All";        // "All" | "Sushma" | "Omuuu"
+            let selectedApp = "PhonePe";
+            let selectedCategory = "Groceries";
+            let activeTab = "add";
+            let periodFilter = "this-month"; // "this-month" | "all-time"
+            let historyCategoryFilter = null;
+            let toastTimer = null;
+
+            /* ============================================================================
+               3. UTILITY & FORMATTING HELPERS
+               ============================================================================ */
+            function getTodayISO() {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, "0");
+                const dd = String(now.getDate()).padStart(2, "0");
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            function formatINR(num) {
+                const val = Number(num) || 0;
+                return "₹" + val.toLocaleString("en-IN", {
+                    maximumFractionDigits: 2,
+                    minimumFractionDigits: val % 1 === 0 ? 0 : 2
+                });
+            }
+
+            function formatReadableDate(isoStr) {
+                if (!isoStr) return "";
+                const parts = isoStr.split("-");
+                if (parts.length !== 3) return isoStr;
+                const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                const mIdx = parseInt(parts[1], 10) - 1;
+                return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]}`;
+            }
+
+            function escapeHTML(str) {
+                return String(str || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function getCategoryMeta(catId) {
+                return CATEGORIES.find(c => c.id === catId) || CATEGORIES[CATEGORIES.length - 1];
+            }
+
+            function showToast(message, icon = "✅") {
+                const toast = document.getElementById("toast");
+                document.getElementById("toast-msg").textContent = message;
+                document.getElementById("toast-icon").textContent = icon;
+                toast.classList.add("show");
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove("show");
+                }, 2200);
+            }
+
+            /* ============================================================================
+               4. STORAGE & 6 SAMPLE ENTRIES INITIALIZATION
+               ============================================================================ */
+            function buildSampleExpenses() {
+                const today = getTodayISO();
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, "0");
+                const day2 = `${yyyy}-${mm}-02`;
+                const day3 = `${yyyy}-${mm}-03`;
+                const day5 = `${yyyy}-${mm}-05`;
+
+                return [
+                    { id: "sample_1", person: "Sushma", amount: 540, category: "Groceries", app: "PhonePe", note: "Fresh Vegetables & Fruits", date: today, isSample: true },
+                    { id: "sample_2", person: "Omuuu", amount: 280, category: "Food", app: "GPay", note: "Lunch & Coffee", date: today, isSample: true },
+                    { id: "sample_3", person: "Omuuu", amount: 180, category: "Travel", app: "Net Cash", note: "Auto & Metro Fare", date: day5, isSample: true },
+                    { id: "sample_4", person: "Sushma", amount: 1120, category: "Bills", app: "Paytm", note: "Electricity & WiFi Bill", date: day3, isSample: true },
+                    { id: "sample_5", person: "Sushma", amount: 299, category: "Recharge", app: "PhonePe", note: "Mobile Prepaid Plan", date: day2, isSample: true },
+                    { id: "sample_6", person: "Omuuu", amount: 450, category: "Medical", app: "Net Cash", note: "Pharmacy Medicines", date: day2, isSample: true }
+                ];
+            }
+
+            function loadExpensesFromStorage() {
+                try {
+                    const alreadyInit = localStorage.getItem(INIT_FLAG_KEY);
+                    const raw = localStorage.getItem(STORAGE_KEY);
+
+                    if (!alreadyInit) {
+                        expenses = buildSampleExpenses();
+                        saveExpensesToStorage();
+                        localStorage.setItem(INIT_FLAG_KEY, "true");
+                    } else if (raw) {
+                        const parsed = JSON.parse(raw);
+                        expenses = Array.isArray(parsed) ? parsed : [];
+                    } else {
+                        expenses = [];
+                    }
+                } catch (err) {
+                    console.error("Storage load fallback:", err);
+                    expenses = buildSampleExpenses();
+                }
+            }
+
+            function saveExpensesToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+                } catch (err) {
+                    console.error("Storage save error:", err);
+                }
+            }
+
+            function getFilteredExpenses() {
+                let list = [...expenses];
+
+                if (periodFilter !== "all-time") {
+                    const now = new Date();
+                    const currentPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+                    list = list.filter(item => item.date && item.date.startsWith(currentPrefix));
+                }
+
+                if (personFilter !== "All") {
+                    list = list.filter(item => (item.person || "Sushma") === personFilter);
+                }
+
+                return list;
+            }
+
+            /* ============================================================================
+               5. RENDERING FUNCTIONS
+               ============================================================================ */
+            function renderPersonSelector() {
+                const labelEl = document.getElementById("selected-person-label");
+                labelEl.textContent = selectedPerson === "Sushma" ? "👩 Sushma" : "👨 Omuuu";
+                labelEl.style.color = selectedPerson === "Sushma" ? "#be185d" : "#1d4ed8";
+
+                document.querySelectorAll(".person-pill").forEach(btn => {
+                    const who = btn.dataset.who;
+                    btn.classList.remove("selected-sushma", "selected-omuuu");
+                    if (who === selectedPerson) {
+                        btn.classList.add(who === "Sushma" ? "selected-sushma" : "selected-omuuu");
+                    }
+                });
+            }
+
+            function renderPaymentApps() {
+                const container = document.getElementById("app-grid");
+                container.innerHTML = "";
+
+                PAYMENT_APPS.forEach(app => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "app-pill" + (selectedApp === app.id ? " selected" : "");
+                    btn.innerHTML = `<span class="app-dot" style="background:${app.dotColor}"></span><span>${app.label}</span>`;
+                    btn.addEventListener("click", () => {
+                        selectedApp = app.id;
+                        document.getElementById("selected-app-label").textContent = app.label;
+                        renderPaymentApps();
+                    });
+                    container.appendChild(btn);
+                });
+            }
+
+            function renderCategorySelector() {
+                const container = document.getElementById("category-grid");
+                container.innerHTML = "";
+
+                CATEGORIES.forEach(cat => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "cat-chip" + (selectedCategory === cat.id ? " selected" : "");
+                    btn.innerHTML = `
+                        <div class="cat-icon-circle" style="background:${cat.bg}; color:${cat.color};">${cat.icon}</div>
+                        <span class="cat-chip-label">${cat.label}</span>
+                    `;
+                    btn.addEventListener("click", () => {
+                        selectedCategory = cat.id;
+                        document.getElementById("selected-cat-label").textContent = cat.label;
+                        renderCategorySelector();
+                    });
+                    container.appendChild(btn);
+                });
+            }
+
+            function updateTopTotals() {
+                const filtered = getFilteredExpenses();
+                const total = filtered.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+                const formatted = formatINR(total);
+                const whoSuffix = personFilter === "All" ? "" : ` (${personFilter})`;
+                const labelText = (periodFilter === "this-month" ? "Spent This Month" : "Total Spent") + whoSuffix;
+
+                document.getElementById("header-total-badge").textContent = `Total: ${formatted}`;
+                document.getElementById("hero-label").textContent = labelText;
+                document.getElementById("hero-amount").textContent = formatted;
+
+                // Show or hide "Clear Sample" button based on sample entries
+                const hasSamples = expenses.some(tx => tx.isSample);
+                const clearBtn = document.getElementById("btn-clear-sample");
+                if (hasSamples) {
+                    clearBtn.classList.remove("hidden");
+                } else {
+                    clearBtn.classList.add("hidden");
+                }
+            }
+
+            function renderCategoriesView() {
+                const filtered = getFilteredExpenses();
+                const grandTotal = filtered.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+                const whoSuffix = personFilter === "All" ? "" : ` • ${personFilter}`;
+
+                document.getElementById("cat-banner-label").textContent =
+                    (periodFilter === "this-month" ? "Total Spent (This Month" : "Total Spent (All Time") + whoSuffix + ")";
+                document.getElementById("cat-banner-total").textContent = formatINR(grandTotal);
+                document.getElementById("cat-banner-count").textContent = String(filtered.length);
+
+                const listContainer = document.getElementById("category-summary-list");
+                listContainer.innerHTML = "";
+
+                const stats = CATEGORIES.map(cat => {
+                    const items = filtered.filter(tx => tx.category === cat.id);
+                    const total = items.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+                    return { ...cat, items, total, count: items.length };
+                }).sort((a, b) => b.total - a.total);
+
+                stats.forEach(stat => {
+                    const pct = grandTotal > 0 ? Math.round((stat.total / grandTotal) * 100) : 0;
+
+                    const card = document.createElement("div");
+                    card.className = "cat-stat-card";
+                    card.innerHTML = `
+                        <div class="cat-stat-top">
+                            <div class="cat-stat-left">
+                                <div class="cat-icon-circle" style="background:${stat.bg}; color:${stat.color};">${stat.icon}</div>
+                                <div>
+                                    <div class="cat-stat-name">${stat.label}</div>
+                                    <div class="cat-stat-meta">${stat.count} ${stat.count === 1 ? "entry" : "entries"}</div>
+                                </div>
+                            </div>
+                            <div class="cat-stat-right">
+                                <div class="cat-stat-amount">${formatINR(stat.total)}</div>
+                                <div class="cat-stat-pct">${pct}%</div>
+                            </div>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width:${pct}%; background:${stat.bar};"></div>
+                        </div>
+                    `;
+
+                    // Tapping any category filters and opens that category's transactions in History
+                    card.addEventListener("click", () => {
+                        historyCategoryFilter = stat.id;
+                        switchTab("history");
+                    });
+
+                    listContainer.appendChild(card);
+                });
+            }
+
+            function renderHistoryView() {
+                let list = getFilteredExpenses();
+
+                const filterLabel = document.getElementById("history-filter-label");
+                const resetBtn = document.getElementById("btn-reset-filter");
+
+                if (historyCategoryFilter) {
+                    list = list.filter(tx => tx.category === historyCategoryFilter);
+                    filterLabel.textContent = `Category: ${historyCategoryFilter}`;
+                    resetBtn.style.display = "inline-block";
+                } else {
+                    filterLabel.textContent = personFilter === "All" ? "All Transactions" : `${personFilter}'s Transactions`;
+                    resetBtn.style.display = "none";
+                }
+
+                // Sort newest date first
+                list.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+                const container = document.getElementById("history-list");
+                container.innerHTML = "";
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="empty-state">No expenses found for this selection.<br>Tap <strong>Add</strong> below to record a kharcha!</div>`;
+                    return;
+                }
+
+                list.forEach(tx => {
+                    const catMeta = getCategoryMeta(tx.category);
+                    const displayTitle = tx.note && tx.note.trim() ? tx.note.trim() : catMeta.label;
+                    const who = tx.person || "Sushma";
+                    const personBadgeClass = who === "Omuuu" ? "person-badge-omuuu" : "person-badge-sushma";
+
+                    const card = document.createElement("div");
+                    card.className = "tx-card";
+                    card.innerHTML = `
+                        <div class="tx-left">
+                            <div class="cat-icon-circle" style="background:${catMeta.bg}; color:${catMeta.color}; flex-shrink:0;">${catMeta.icon}</div>
+                            <div class="tx-details">
+                                <div class="tx-title">${escapeHTML(displayTitle)}</div>
+                                <div class="tx-sub">
+                                    <span class="${personBadgeClass}">${escapeHTML(who)}</span>
+                                    <span class="mode-badge">${escapeHTML(tx.app)}</span>
+                                    <span>${escapeHTML(catMeta.label)}</span>
+                                    <span>•</span>
+                                    <span>${formatReadableDate(tx.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-right">
+                            <span class="tx-amount">${formatINR(tx.amount)}</span>
+                            <button type="button" class="btn-delete" title="Delete entry" aria-label="Delete entry">✕</button>
+                        </div>
+                    `;
+
+                    card.querySelector(".btn-delete").addEventListener("click", () => {
+                        deleteExpenseById(tx.id);
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            function refreshAllViews() {
+                updateTopTotals();
+                if (activeTab === "categories") renderCategoriesView();
+                if (activeTab === "history") renderHistoryView();
+            }
+
+            /* ============================================================================
+               6. USER ACTIONS & EVENT HANDLERS
+               ============================================================================ */
+            function switchTab(tabName) {
+                activeTab = tabName;
+
+                document.querySelectorAll(".tab-view").forEach(sec => sec.classList.remove("active"));
+                const targetSection = document.getElementById(`view-${tabName}`);
+                if (targetSection) targetSection.classList.add("active");
+
+                document.querySelectorAll(".nav-tab").forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.tab === tabName);
+                });
+
+                refreshAllViews();
+            }
+
+            function handleSaveExpense() {
+                const amountInput = document.getElementById("input-amount");
+                const noteInput = document.getElementById("input-note");
+                const dateInput = document.getElementById("input-date");
+
+                const amountVal = parseFloat(amountInput.value);
+                if (!amountVal || amountVal <= 0) {
+                    showToast("Please enter a valid ₹ amount", "⚠️");
+                    amountInput.focus();
+                    return;
+                }
+
+                const newEntry = {
+                    id: "tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    person: selectedPerson,
+                    amount: Math.round(amountVal * 100) / 100,
+                    category: selectedCategory,
+                    app: selectedApp,
+                    note: noteInput.value.trim(),
+                    date: dateInput.value || getTodayISO(),
+                    isSample: false
+                };
+
+                expenses.unshift(newEntry);
+                saveExpensesToStorage();
+
+                amountInput.value = "";
+                noteInput.value = "";
+
+                refreshAllViews();
+                showToast(`Saved ${formatINR(newEntry.amount)} (${newEntry.person})`, "✅");
+            }
+
+            function deleteExpenseById(id) {
+                expenses = expenses.filter(tx => tx.id !== id);
+                saveExpensesToStorage();
+                refreshAllViews();
+                showToast("Entry deleted", "🗑️");
+            }
+
+            function handleClearSamples() {
+                expenses = expenses.filter(tx => !tx.isSample);
+                saveExpensesToStorage();
+                refreshAllViews();
+                showToast("Sample data removed!", "✨");
+            }
+
+            function handleDownloadCSV() {
+                const list = getFilteredExpenses();
+                if (list.length === 0) {
+                    showToast("No entries to export", "⚠️");
+                    return;
+                }
+
+                const headers = ["Date", "Paid By", "Category", "Payment Mode", "Merchant / Note", "Amount (INR)"];
+                const rows = list.map(tx => [
+                    tx.date,
+                    tx.person || "Sushma",
+                    tx.category,
+                    tx.app,
+                    `"${String(tx.note || "").replace(/"/g, '""')}"`,
+                    tx.amount
+                ]);
+
+                const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement("a");
+                link.href = url;
+                link.setAttribute("download", `UPI_Kharcha_${personFilter}_${getTodayISO()}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast("CSV downloaded!", "📥");
+            }
+
+            /* ============================================================================
+               7. INITIALIZATION ON LOAD
+               ============================================================================ */
+            function initApp() {
+                loadExpensesFromStorage();
+
+                // Default date picker to today
+                document.getElementById("input-date").value = getTodayISO();
+
+                // Render interactive selectors
+                renderPersonSelector();
+                renderPaymentApps();
+                renderCategorySelector();
+                refreshAllViews();
+
+                // Paid By toggle pills in Add tab (Sushma / Omuuu)
+                document.querySelectorAll(".person-pill").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        selectedPerson = btn.dataset.who;
+                        renderPersonSelector();
+                    });
+                });
+
+                // Top 3-pill person filter bar (All / Sushma / Omuuu)
+                document.querySelectorAll(".person-filter-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        personFilter = btn.dataset.person;
+                        document.querySelectorAll(".person-filter-btn").forEach(b => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        refreshAllViews();
+                    });
+                });
+
+                // Bottom navigation tab click listeners
+                document.querySelectorAll(".nav-tab").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        switchTab(btn.dataset.tab);
+                    });
+                });
+
+                // Hero card shortcut to Categories tab
+                document.getElementById("hero-summary-card").addEventListener("click", () => {
+                    switchTab("categories");
+                });
+
+                // Save button & Enter key support
+                document.getElementById("btn-save-expense").addEventListener("click", handleSaveExpense);
+                document.getElementById("input-amount").addEventListener("keydown", e => {
+                    if (e.key === "Enter") handleSaveExpense();
+                });
+
+                // Period dropdown & Clear Sample button
+                document.getElementById("period-select").addEventListener("change", e => {
+                    periodFilter = e.target.value;
+                    refreshAllViews();
+                });
+                document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
+
+                // History filter reset & CSV export
+                document.getElementById("btn-reset-filter").addEventListener("click", () => {
+                    historyCategoryFilter = null;
+                    renderHistoryView();
+                });
+                document.getElementById("btn-download-csv").addEventListener("click", handleDownloadCSV);
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
