@@ -1958,13 +1958,8 @@
                         </div>
                         <div class="tx-right">
                             <span class="tx-amount ${isCredit ? "credit" : ""}">${isCredit ? "+" : ""}${formatINR(tx.amount)}</span>
-                            <button type="button" class="btn-delete" title="Delete entry" aria-label="Delete entry">✕</button>
                         </div>
                     `;
-
-                    card.querySelector(".btn-delete").addEventListener("click", () => {
-                        deleteEntryById(tx.id);
-                    });
 
                     container.appendChild(card);
                 });
