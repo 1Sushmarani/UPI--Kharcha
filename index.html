@@ -181,16 +181,25 @@
             transform: scale(0.95);
         }
 
-        .btn-clear-sample {
-            background: #fef3c7;
-            color: #92400e;
-            border: 1px solid #fde68a;
+        .btn-clear-sample,
+        .btn-clear-top {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fecdd3;
             font-size: 11px;
             font-weight: 700;
             padding: 6px 9px;
             border-radius: 99px;
             cursor: pointer;
             white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-clear-top.confirming,
+        .btn-clear-all.confirming {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #ffffff;
         }
 
         .btn-clear-sample.hidden {
@@ -534,6 +543,69 @@
         .amount-box.balance-mode:focus-within {
             border-color: var(--emerald);
             background: #ffffff;
+        }
+
+        .amount-box.locked-box {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            opacity: 0.78;
+        }
+
+        .lock-banner {
+            background: #fff1f2;
+            border: 1.5px solid #fecdd3;
+            color: #be123c;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        .device-owner-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .device-owner-pills {
+            display: inline-flex;
+            gap: 4px;
+            background: #e2e8f0;
+            padding: 2px;
+            border-radius: 99px;
+        }
+
+        .device-owner-btn {
+            border: none;
+            background: transparent;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .device-owner-btn.active {
+            background: #ffffff;
+            color: var(--brand-primary);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .btn-save:disabled {
+            background: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.85;
         }
 
         .amount-input-row {
@@ -887,16 +959,36 @@
             line-height: 1;
         }
 
-        .btn-csv {
+        .history-actions {
             display: inline-flex;
             align-items: center;
             gap: 6px;
+        }
+
+        .btn-csv {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             background: #f1f5f9;
             border: 1px solid var(--border-color);
             color: var(--text-primary);
             font-size: 12px;
             font-weight: 700;
-            padding: 7px 13px;
+            padding: 7px 11px;
+            border-radius: 99px;
+            cursor: pointer;
+        }
+
+        .btn-clear-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--danger-bg);
+            border: 1px solid #fecdd3;
+            color: var(--danger);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 11px;
             border-radius: 99px;
             cursor: pointer;
         }
@@ -1084,7 +1176,8 @@
                     <option value="this-month">This Month</option>
                     <option value="all-time">All Time</option>
                 </select>
-                <button type="button" id="btn-clear-sample" class="btn-clear-sample">Clear Sample</button>
+                <button type="button" id="btn-clear-sample" class="btn-clear-sample" style="display:none;">Clear Sample</button>
+                <button type="button" id="btn-clear-top" class="btn-clear-top" title="Clear all entries">🗑️ Clear</button>
             </div>
         </header>
 
@@ -1137,6 +1230,15 @@
                     </div>
                 </div>
 
+                <!-- Device Owner Selector (Locks the other person's entry form) -->
+                <div class="device-owner-bar">
+                    <span style="font-weight:700; color:var(--text-secondary);">📱 My Phone:</span>
+                    <div class="device-owner-pills" role="group" aria-label="Select Phone Owner">
+                        <button type="button" class="device-owner-btn active" data-owner="Sushma">👩 Sushma</button>
+                        <button type="button" class="device-owner-btn" data-owner="Omuuu">👨 Omuuu</button>
+                    </div>
+                </div>
+
                 <!-- Switch between Expense (-) and Opening Balance / Salary (+) -->
                 <div class="entry-mode-tabs" role="tablist">
                     <button type="button" id="mode-tab-expense" class="entry-mode-btn active-expense">➖ Add Expense</button>
@@ -1155,6 +1257,10 @@
                     <button type="button" class="person-pill" data-who="Omuuu">
                         <span>👨</span><span>Omuuu</span>
                     </button>
+                </div>
+
+                <div id="person-lock-banner" class="lock-banner">
+                    🔒 View-only: Only Omuuu can enter amounts under Omuuu.
                 </div>
 
                 <!-- Large ₹ Amount Input Field -->
@@ -1230,7 +1336,10 @@
                         <span id="history-filter-label">All Entries</span>
                         <button type="button" id="btn-reset-filter" class="btn-reset-filter" style="display: none;" title="Clear category filter">×</button>
                     </div>
-                    <button type="button" id="btn-download-csv" class="btn-csv">⬇ Download CSV</button>
+                    <div class="history-actions">
+                        <button type="button" id="btn-download-csv" class="btn-csv">⬇ CSV</button>
+                        <button type="button" id="btn-clear-all" class="btn-clear-all">🗑️ Clear All</button>
+                    </div>
                 </div>
 
                 <div id="history-list" class="history-list"></div>
@@ -1273,6 +1382,7 @@
                ============================================================================ */
             const STORAGE_KEY = "upi_kharcha_data_v4";
             const INIT_FLAG_KEY = "upi_kharcha_initialized_v4";
+            const DEVICE_OWNER_KEY = "upi_kharcha_device_owner_v1";
             const OPENING_BALANCE_CAT = "Opening Balance";
 
             const PAYMENT_APPS = [
@@ -1299,7 +1409,8 @@
                ============================================================================ */
             let entries = [];
             let entryType = "expense";     // "expense" | "balance"
-            let selectedPerson = "Sushma";
+            let deviceOwner = localStorage.getItem(DEVICE_OWNER_KEY) || "Sushma";
+            let selectedPerson = deviceOwner;
             let personFilter = "All";
             let selectedApp = "PhonePe";
             let selectedCategory = "Groceries";
@@ -1537,7 +1648,19 @@
 
                     // Default to Omuuu when opening balance tab is tapped
                     selectedPerson = "Omuuu";
-                    renderPersonSelector();
+                    updateDeviceOwnerUI();
+                renderPersonSelector();
+
+                document.querySelectorAll(".device-owner-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        deviceOwner = btn.dataset.owner;
+                        localStorage.setItem(DEVICE_OWNER_KEY, deviceOwner);
+                        selectedPerson = deviceOwner;
+                        updateDeviceOwnerUI();
+                        renderPersonSelector();
+                        showToast(`Phone set to ${deviceOwner}`, "📱");
+                    });
+                });
                 } else {
                     expBtn.className = "entry-mode-btn active-expense";
                     balBtn.className = "entry-mode-btn";
@@ -1555,6 +1678,40 @@
             /* ============================================================================
                6. RENDERING FUNCTIONS
                ============================================================================ */
+            function updateDeviceOwnerUI() {
+                document.querySelectorAll(".device-owner-btn").forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.owner === deviceOwner);
+                });
+            }
+
+            function updatePersonLockState() {
+                const isLocked = selectedPerson !== deviceOwner;
+                const amountInput = document.getElementById("input-amount");
+                const noteInput = document.getElementById("input-note");
+                const dateInput = document.getElementById("input-date");
+                const saveBtn = document.getElementById("btn-save-expense");
+                const amountBox = document.getElementById("amount-box-card");
+                const lockBanner = document.getElementById("person-lock-banner");
+
+                if (amountInput) {
+                    amountInput.disabled = isLocked;
+                    if (isLocked) amountInput.value = "";
+                }
+                if (noteInput) noteInput.disabled = isLocked;
+                if (dateInput) dateInput.disabled = isLocked;
+                if (saveBtn) saveBtn.disabled = isLocked;
+                if (amountBox) amountBox.classList.toggle("locked-box", isLocked);
+
+                if (lockBanner) {
+                    if (isLocked) {
+                        lockBanner.style.display = "block";
+                        lockBanner.textContent = `🔒 Locked: Only ${selectedPerson} can enter amounts under ${selectedPerson}. Switch back to ${deviceOwner} to add entries.`;
+                    } else {
+                        lockBanner.style.display = "none";
+                    }
+                }
+            }
+
             function renderPersonSelector() {
                 const labelEl = document.getElementById("selected-person-label");
                 labelEl.textContent = selectedPerson === "Sushma" ? "👩 Sushma" : "👨 Omuuu";
@@ -1567,6 +1724,7 @@
                         btn.classList.add(who === "Sushma" ? "selected-sushma" : "selected-omuuu");
                     }
                 });
+                updatePersonLockState();
             }
 
             function renderPaymentApps() {
@@ -1801,6 +1959,10 @@
             }
 
             async function handleSaveEntry() {
+                if (selectedPerson !== deviceOwner) {
+                    showToast(`Only ${selectedPerson} can enter amounts under ${selectedPerson}`, "🔒");
+                    return;
+                }
                 const amountInput = document.getElementById("input-amount");
                 const noteInput = document.getElementById("input-note");
                 const dateInput = document.getElementById("input-date");
@@ -1863,6 +2025,78 @@
                 showToast("Entry deleted", "🗑️");
 
                 await pushActionToSheet({ action: "delete", id: String(id) });
+            }
+
+            let clearConfirmTimer = null;
+            async function handleClearAllEntries(triggerBtn) {
+                const topBtn = document.getElementById("btn-clear-top");
+                const histBtn = document.getElementById("btn-clear-all");
+                if (entries.length === 0) {
+                    showToast("No entries to clear", "⚠️");
+                    return;
+                }
+                const isConfirmed = (topBtn && topBtn.classList.contains("confirming")) ||
+                                    (histBtn && histBtn.classList.contains("confirming"));
+
+                if (!isConfirmed) {
+                    if (topBtn) {
+                        topBtn.classList.add("confirming");
+                        topBtn.textContent = "Confirm?";
+                    }
+                    if (histBtn) {
+                        histBtn.classList.add("confirming");
+                        histBtn.textContent = "Confirm Clear?";
+                    }
+                    showToast("Tap Clear again to delete all entries", "⚠️");
+                    if (clearConfirmTimer) clearTimeout(clearConfirmTimer);
+                    clearConfirmTimer = setTimeout(() => {
+                        if (topBtn) {
+                            topBtn.classList.remove("confirming");
+                            topBtn.textContent = "🗑️ Clear";
+                        }
+                        if (histBtn) {
+                            histBtn.classList.remove("confirming");
+                            histBtn.textContent = "🗑️ Clear All";
+                        }
+                    }, 4000);
+                    return;
+                }
+
+                if (clearConfirmTimer) clearTimeout(clearConfirmTimer);
+                if (topBtn) {
+                    topBtn.classList.remove("confirming");
+                    topBtn.textContent = "🗑️ Clear";
+                }
+                if (histBtn) {
+                    histBtn.classList.remove("confirming");
+                    histBtn.textContent = "🗑️ Clear All";
+                }
+
+                const idsToDelete = entries.map(tx => String(tx.id));
+                entries = [];
+                saveEntriesToStorage();
+                refreshAllViews();
+                showToast("Clearing all entries...", "🗑️");
+
+                if (isSyncEnabled() && idsToDelete.length > 0) {
+                    setSyncTag(true, "⏳ Clearing...");
+                    try {
+                        for (const id of idsToDelete) {
+                            await fetch(SCRIPT_URL, {
+                                method: "POST",
+                                redirect: "follow",
+                                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                                body: JSON.stringify({ action: "delete", id })
+                            });
+                        }
+                        await syncFromGoogleSheet(false);
+                        showToast("All entries deleted!", "✅");
+                    } catch (err) {
+                        setSyncTag(true, "⚠️ Tap Sync");
+                    }
+                } else {
+                    showToast("All entries deleted!", "✅");
+                }
             }
 
             function handleClearSamples() {
@@ -1957,6 +2191,8 @@
                     refreshAllViews();
                 });
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
+                document.getElementById("btn-clear-top").addEventListener("click", function () { handleClearAllEntries(this); });
+                document.getElementById("btn-clear-all").addEventListener("click", function () { handleClearAllEntries(this); });
 
                 document.getElementById("btn-reset-filter").addEventListener("click", () => {
                     historyCategoryFilter = null;
