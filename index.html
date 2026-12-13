@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2187,7 +2186,20 @@
 
                 document.getElementById("input-date").value = getTodayISO();
 
+                updateDeviceOwnerUI();
                 renderPersonSelector();
+
+                document.querySelectorAll(".device-owner-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        deviceOwner = btn.dataset.owner;
+                        localStorage.setItem(DEVICE_OWNER_KEY, deviceOwner);
+                        selectedPerson = deviceOwner;
+                        updateDeviceOwnerUI();
+                        renderPersonSelector();
+                        showToast(`Phone locked to ${deviceOwner}`, "🔒");
+                    });
+                });
+
                 renderPaymentApps();
                 renderCategorySelector();
                 refreshAllViews();
