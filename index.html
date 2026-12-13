@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -569,11 +570,16 @@
             align-items: center;
             justify-content: space-between;
             background: #f8fafc;
-            border: 1px solid var(--border-color);
+            border: 1.5px solid var(--border-color);
             border-radius: 12px;
-            padding: 8px 12px;
+            padding: 9px 12px;
             margin-bottom: 12px;
             font-size: 12px;
+        }
+
+        .device-owner-bar.is-locked {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
         }
 
         .device-owner-pills {
@@ -587,7 +593,7 @@
         .device-owner-btn {
             border: none;
             background: transparent;
-            padding: 4px 10px;
+            padding: 5px 11px;
             border-radius: 99px;
             font-size: 11px;
             font-weight: 700;
@@ -599,6 +605,24 @@
             background: #ffffff;
             color: var(--brand-primary);
             box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .device-owner-locked-badge {
+            font-size: 11px;
+            font-weight: 800;
+            color: #334155;
+            background: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 99px;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .person-pill:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            pointer-events: none;
+            background: #f1f5f9;
         }
 
         .btn-save:disabled {
@@ -1230,13 +1254,14 @@
                     </div>
                 </div>
 
-                <!-- Device Owner Selector (Locks the other person's entry form) -->
-                <div class="device-owner-bar">
-                    <span style="font-weight:700; color:var(--text-secondary);">📱 My Phone:</span>
-                    <div class="device-owner-pills" role="group" aria-label="Select Phone Owner">
-                        <button type="button" class="device-owner-btn active" data-owner="Sushma">👩 Sushma</button>
+                <!-- One-Time Device Owner Selector (Becomes unclickable once locked) -->
+                <div id="device-owner-bar" class="device-owner-bar">
+                    <span id="device-owner-prompt" style="font-weight:700; color:var(--text-secondary);">📱 Select Phone Owner:</span>
+                    <div id="device-owner-pills" class="device-owner-pills" role="group" aria-label="Select Phone Owner">
+                        <button type="button" class="device-owner-btn" data-owner="Sushma">👩 Sushma</button>
                         <button type="button" class="device-owner-btn" data-owner="Omuuu">👨 Omuuu</button>
                     </div>
+                    <span id="device-owner-locked-badge" class="device-owner-locked-badge" style="display:none;">🔒 Locked</span>
                 </div>
 
                 <!-- Switch between Expense (-) and Opening Balance / Salary (+) -->
@@ -1382,7 +1407,7 @@
                ============================================================================ */
             const STORAGE_KEY = "upi_kharcha_data_v4";
             const INIT_FLAG_KEY = "upi_kharcha_initialized_v4";
-            const DEVICE_OWNER_KEY = "upi_kharcha_device_owner_v1";
+            const DEVICE_OWNER_KEY = "upi_kharcha_device_locked_owner_v2";
             const OPENING_BALANCE_CAT = "Opening Balance";
 
             const PAYMENT_APPS = [
@@ -1409,8 +1434,8 @@
                ============================================================================ */
             let entries = [];
             let entryType = "expense";     // "expense" | "balance"
-            let deviceOwner = localStorage.getItem(DEVICE_OWNER_KEY) || "Sushma";
-            let selectedPerson = deviceOwner;
+            let deviceOwner = localStorage.getItem(DEVICE_OWNER_KEY) || "";
+            let selectedPerson = deviceOwner || "Sushma";
             let personFilter = "All";
             let selectedApp = "PhonePe";
             let selectedCategory = "Groceries";
@@ -1646,21 +1671,8 @@
                     saveBtn.textContent = "💰 Save & Sync Opening Balance";
                     saveBtn.classList.add("balance-save");
 
-                    // Default to Omuuu when opening balance tab is tapped
-                    selectedPerson = "Omuuu";
-                    updateDeviceOwnerUI();
-                renderPersonSelector();
-
-                document.querySelectorAll(".device-owner-btn").forEach(btn => {
-                    btn.addEventListener("click", () => {
-                        deviceOwner = btn.dataset.owner;
-                        localStorage.setItem(DEVICE_OWNER_KEY, deviceOwner);
-                        selectedPerson = deviceOwner;
-                        updateDeviceOwnerUI();
-                        renderPersonSelector();
-                        showToast(`Phone set to ${deviceOwner}`, "📱");
-                    });
-                });
+                    selectedPerson = deviceOwner || "Omuuu";
+                    renderPersonSelector();
                 } else {
                     expBtn.className = "entry-mode-btn active-expense";
                     balBtn.className = "entry-mode-btn";
@@ -1679,13 +1691,32 @@
                6. RENDERING FUNCTIONS
                ============================================================================ */
             function updateDeviceOwnerUI() {
-                document.querySelectorAll(".device-owner-btn").forEach(btn => {
-                    btn.classList.toggle("active", btn.dataset.owner === deviceOwner);
-                });
+                const bar = document.getElementById("device-owner-bar");
+                const promptEl = document.getElementById("device-owner-prompt");
+                const pillsEl = document.getElementById("device-owner-pills");
+                const badgeEl = document.getElementById("device-owner-locked-badge");
+
+                if (deviceOwner) {
+                    if (bar) bar.classList.add("is-locked");
+                    if (promptEl) promptEl.textContent = "📱 My Phone:";
+                    if (pillsEl) pillsEl.style.display = "none";
+                    if (badgeEl) {
+                        badgeEl.style.display = "inline-block";
+                        badgeEl.textContent = (deviceOwner === "Sushma" ? "👩 Sushma" : "👨 Omuuu") + " 🔒";
+                    }
+                } else {
+                    if (bar) bar.classList.remove("is-locked");
+                    if (promptEl) promptEl.textContent = "📱 Tap your name once:";
+                    if (pillsEl) pillsEl.style.display = "inline-flex";
+                    if (badgeEl) badgeEl.style.display = "none";
+                }
             }
 
             function updatePersonLockState() {
-                const isLocked = selectedPerson !== deviceOwner;
+                const notChosenYet = !deviceOwner;
+                const isOtherPerson = Boolean(deviceOwner) && (selectedPerson !== deviceOwner);
+                const isLocked = notChosenYet || isOtherPerson;
+
                 const amountInput = document.getElementById("input-amount");
                 const noteInput = document.getElementById("input-note");
                 const dateInput = document.getElementById("input-date");
@@ -1703,9 +1734,12 @@
                 if (amountBox) amountBox.classList.toggle("locked-box", isLocked);
 
                 if (lockBanner) {
-                    if (isLocked) {
+                    if (notChosenYet) {
                         lockBanner.style.display = "block";
-                        lockBanner.textContent = `🔒 Locked: Only ${selectedPerson} can enter amounts under ${selectedPerson}. Switch back to ${deviceOwner} to add entries.`;
+                        lockBanner.textContent = "☝️ Tap your name in 'My Phone' above once to unlock this phone.";
+                    } else if (isOtherPerson) {
+                        lockBanner.style.display = "block";
+                        lockBanner.textContent = `🔒 Locked: Only ${selectedPerson} can enter amounts under ${selectedPerson}.`;
                     } else {
                         lockBanner.style.display = "none";
                     }
@@ -1723,6 +1757,8 @@
                     if (who === selectedPerson) {
                         btn.classList.add(who === "Sushma" ? "selected-sushma" : "selected-omuuu");
                     }
+                    // Disable the other person's button once deviceOwner is locked
+                    btn.disabled = Boolean(deviceOwner) && (who !== deviceOwner);
                 });
                 updatePersonLockState();
             }
@@ -1959,6 +1995,10 @@
             }
 
             async function handleSaveEntry() {
+                if (!deviceOwner) {
+                    showToast("Tap your name in My Phone above first", "☝️");
+                    return;
+                }
                 if (selectedPerson !== deviceOwner) {
                     showToast(`Only ${selectedPerson} can enter amounts under ${selectedPerson}`, "🔒");
                     return;
@@ -2157,6 +2197,7 @@
 
                 document.querySelectorAll(".person-pill").forEach(btn => {
                     btn.addEventListener("click", () => {
+                        if (deviceOwner && btn.dataset.who !== deviceOwner) return;
                         selectedPerson = btn.dataset.who;
                         renderPersonSelector();
                     });
