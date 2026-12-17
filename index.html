@@ -202,6 +202,108 @@
             color: #ffffff;
         }
 
+
+        /* Bold Top Savings Button */
+        .btn-savings-top {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
+            border: none;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 11px;
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+            letter-spacing: 0.01em;
+            transition: transform 0.12s ease;
+        }
+
+        .btn-savings-top:active {
+            transform: scale(0.95);
+        }
+
+        /* Savings Modal / Panel */
+        .savings-card {
+            background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 18px 16px;
+            box-shadow: 0 6px 18px rgba(5, 150, 105, 0.22);
+            margin-bottom: 16px;
+        }
+
+        .savings-card-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.9;
+        }
+
+        .savings-card-total {
+            font-size: 32px;
+            font-weight: 800;
+            margin-top: 4px;
+            letter-spacing: -0.02em;
+        }
+
+        .savings-breakdown {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .savings-mini-box {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            padding: 9px 11px;
+        }
+
+        .savings-mini-box span {
+            display: block;
+            font-size: 10px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        .savings-mini-box strong {
+            display: block;
+            font-size: 16px;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .savings-mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .savings-form-box {
+            background: var(--emerald-bg);
+            border: 1.5px solid var(--emerald-border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .savings-lock-banner {
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            color: #334155;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
         .btn-clear-sample.hidden {
             display: none;
         }
@@ -1194,6 +1296,7 @@
             </div>
 
             <div class="header-actions">
+                <button type="button" id="btn-savings-top" class="btn-savings-top" title="View & Update Savings">💰 Savings</button>
                 <button type="button" id="btn-sync-now" class="btn-sync-now" title="Sync with Google Sheet">🔄 Sync</button>
                 <select id="period-select" class="period-select" aria-label="Filter Period">
                     <option value="this-month">This Month</option>
@@ -1361,11 +1464,78 @@
                     </div>
                     <div class="history-actions">
                         <button type="button" id="btn-download-csv" class="btn-csv">⬇ CSV</button>
-                        <button type="button" id="btn-clear-all" class="btn-clear-all">🗑️ Clear All</button>
                     </div>
                 </div>
 
                 <div id="history-list" class="history-list"></div>
+            </section>
+
+
+            <!-- 4. SAVINGS VIEW (Editable ONLY by Sushma; Read-Only for Omuuu) -->
+            <section id="view-savings" class="tab-view">
+                <div class="savings-card">
+                    <div class="savings-card-label">💰 Total Available Savings (Sushma)</div>
+                    <div id="savings-total-display" class="savings-card-total">₹0</div>
+                    <div class="savings-breakdown">
+                        <div class="savings-mini-box">
+                            <span>📱 PhonePe Balance</span>
+                            <strong id="savings-phonepe-display">₹0</strong>
+                        </div>
+                        <div class="savings-mini-box">
+                            <span>💵 Net Cash Balance</span>
+                            <strong id="savings-cash-display">₹0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Read-Only Banner for Omuuu -->
+                <div id="savings-lock-banner" class="savings-lock-banner" style="display:none;">
+                    🔒 View-only: Only Sushma can add or update Savings.
+                </div>
+
+                <!-- Editable Form (Shown ONLY when phone owner is Sushma) -->
+                <div id="savings-edit-form" class="savings-form-box">
+                    <div class="section-label" style="color: #065f46;">
+                        <span>Update Your Total Savings</span>
+                        <span style="text-transform:none; font-size:11px; color:#059669;">Syncs with Sheet</span>
+                    </div>
+
+                    <div class="savings-mode-grid">
+                        <button type="button" id="sav-mode-phonepe" class="app-pill selected" data-savmode="PhonePe">
+                            <span class="app-dot" style="background:#7c3aed;"></span><span>PhonePe</span>
+                        </button>
+                        <button type="button" id="sav-mode-cash" class="app-pill" data-savmode="Net Cash">
+                            <span class="app-dot" style="background:#10b981;"></span><span>Net Cash</span>
+                        </button>
+                    </div>
+
+                    <div class="amount-box balance-mode" style="margin-bottom:12px;">
+                        <div id="sav-input-label" class="section-label" style="justify-content:center; margin-bottom:2px; color:#065f46;">Enter PhonePe Savings (₹)</div>
+                        <div class="amount-input-row">
+                            <span class="currency-symbol" style="color:#059669;">₹</span>
+                            <input type="number" id="input-savings-amount" class="amount-input" inputmode="decimal" step="any" placeholder="0" />
+                        </div>
+                    </div>
+
+                    <div class="meta-row" style="margin-bottom:12px;">
+                        <div class="field-group">
+                            <label for="input-savings-note">Note (Optional)</label>
+                            <input type="text" id="input-savings-note" class="text-input" placeholder="e.g., Bank savings, Cash" maxlength="40" />
+                        </div>
+                        <div class="field-group">
+                            <label for="input-savings-date">Date</label>
+                            <input type="date" id="input-savings-date" class="text-input" />
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-save-savings" class="btn-save balance-save">💰 Save & Sync Savings</button>
+                </div>
+
+                <div class="section-label">
+                    <span>Savings History</span>
+                    <span style="font-size:11px; text-transform:none; color:var(--text-muted);">Synced across both phones</span>
+                </div>
+                <div id="savings-history-list" class="history-list"></div>
             </section>
 
         </main>
@@ -1407,6 +1577,7 @@
             const INIT_FLAG_KEY = "upi_kharcha_initialized_v4";
             const DEVICE_OWNER_KEY = "upi_kharcha_device_locked_owner_v2";
             const OPENING_BALANCE_CAT = "Opening Balance";
+            const SAVINGS_CAT = "Savings";
 
             const PAYMENT_APPS = [
                 { id: "PhonePe", label: "PhonePe", dotColor: "#7c3aed" },
@@ -1437,6 +1608,7 @@
             let personFilter = "All";
             let selectedApp = "PhonePe";
             let selectedCategory = "Groceries";
+            let selectedSavingsMode = "PhonePe";
             let activeTab = "add";
             let periodFilter = "this-month";
             let historyCategoryFilter = null;
@@ -1455,6 +1627,10 @@
 
             function isOpeningBalanceRow(item) {
                 return String(item.category || "").toLowerCase() === OPENING_BALANCE_CAT.toLowerCase();
+            }
+
+            function isSavingsRow(item) {
+                return String(item.category || "").toLowerCase() === SAVINGS_CAT.toLowerCase();
             }
 
             /* ============================================================================
@@ -1815,7 +1991,7 @@
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 const spentTotal = filteredList
-                    .filter(tx => !isOpeningBalanceRow(tx))
+                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx))
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 const remaining = openingTotal - spentTotal;
@@ -1853,7 +2029,7 @@
 
             function renderCategoriesView() {
                 const filtered = getFilteredEntries();
-                const expenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx));
+                const expenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
                 const { openingTotal, spentTotal, remaining } = calculateTotals();
                 const whoSuffix = personFilter === "All" ? "" : ` • ${personFilter}`;
 
@@ -1910,7 +2086,7 @@
             }
 
             function renderHistoryView() {
-                let list = getFilteredEntries();
+                let list = getFilteredEntries().filter(tx => !isSavingsRow(tx));
 
                 const filterLabel = document.getElementById("history-filter-label");
                 const resetBtn = document.getElementById("btn-reset-filter");
@@ -1964,10 +2140,130 @@
                 });
             }
 
+
+            function renderSavingsView() {
+                const isSushma = (deviceOwner === "Sushma");
+                const editForm = document.getElementById("savings-edit-form");
+                const lockBanner = document.getElementById("savings-lock-banner");
+
+                if (editForm) editForm.style.display = isSushma ? "block" : "none";
+                if (lockBanner) {
+                    if (isSushma) {
+                        lockBanner.style.display = "none";
+                    } else if (!deviceOwner) {
+                        lockBanner.style.display = "block";
+                        lockBanner.textContent = "☝️ Go to Add tab and lock your phone owner first. Only Sushma can edit Savings.";
+                    } else {
+                        lockBanner.style.display = "block";
+                        lockBanner.textContent = "🔒 View-only: Only Sushma can add or update Savings.";
+                    }
+                }
+
+                const savingsRows = entries.filter(isSavingsRow);
+                // Sum total savings across PhonePe and Net Cash
+                const phonePeTotal = savingsRows
+                    .filter(r => String(r.app || "").toLowerCase().includes("phonepe"))
+                    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+                const cashTotal = savingsRows
+                    .filter(r => String(r.app || "").toLowerCase().includes("cash"))
+                    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+                const grandSavings = savingsRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+                const totalEl = document.getElementById("savings-total-display");
+                const ppEl = document.getElementById("savings-phonepe-display");
+                const cashEl = document.getElementById("savings-cash-display");
+                if (totalEl) totalEl.textContent = formatINR(grandSavings);
+                if (ppEl) ppEl.textContent = formatINR(phonePeTotal);
+                if (cashEl) cashEl.textContent = formatINR(cashTotal);
+
+                const listEl = document.getElementById("savings-history-list");
+                if (!listEl) return;
+                listEl.innerHTML = "";
+
+                if (savingsRows.length === 0) {
+                    listEl.innerHTML = `<div class="empty-state">No savings recorded yet.</div>`;
+                    return;
+                }
+
+                const sorted = [...savingsRows].sort((a, b) => normalizeDateStr(b.date).localeCompare(normalizeDateStr(a.date)));
+                sorted.forEach(tx => {
+                    const card = document.createElement("div");
+                    card.className = "tx-card balance-card";
+                    card.innerHTML = `
+                        <div class="tx-left">
+                            <div class="cat-icon-circle" style="background:#dcfce7; color:#15803d; flex-shrink:0;">💰</div>
+                            <div class="tx-details">
+                                <div class="tx-title">${escapeHTML(tx.note && tx.note.trim() ? tx.note.trim() : "Savings")}</div>
+                                <div class="tx-sub">
+                                    <span class="person-badge-sushma">Sushma</span>
+                                    <span class="mode-badge">${escapeHTML(tx.app || "PhonePe")}</span>
+                                    <span>${formatReadableDate(tx.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-right">
+                            <span class="tx-amount credit">+${formatINR(tx.amount)}</span>
+                        </div>
+                    `;
+                    listEl.appendChild(card);
+                });
+            }
+
+            async function handleSaveSavings() {
+                if (deviceOwner !== "Sushma") {
+                    showToast("Only Sushma can update Savings", "🔒");
+                    return;
+                }
+                const amtInput = document.getElementById("input-savings-amount");
+                const noteInput = document.getElementById("input-savings-note");
+                const dateInput = document.getElementById("input-savings-date");
+
+                const amountVal = parseFloat(amtInput.value);
+                if (!amountVal || amountVal <= 0) {
+                    showToast("Please enter a valid ₹ amount", "⚠️");
+                    amtInput.focus();
+                    return;
+                }
+
+                const newEntry = {
+                    id: "sav_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    person: "Sushma",
+                    amount: Math.round(amountVal * 100) / 100,
+                    category: SAVINGS_CAT,
+                    app: selectedSavingsMode,
+                    note: noteInput.value.trim() || `${selectedSavingsMode} Savings`,
+                    date: dateInput.value || getTodayISO(),
+                    isSample: false
+                };
+
+                entries.unshift(newEntry);
+                saveEntriesToStorage();
+
+                amtInput.value = "";
+                noteInput.value = "";
+
+                renderSavingsView();
+                showToast(`Savings ${formatINR(newEntry.amount)} saved!`, "💰");
+
+                await pushActionToSheet({
+                    action: "add",
+                    entry: {
+                        id: newEntry.id,
+                        date: newEntry.date,
+                        person: newEntry.person,
+                        amount: newEntry.amount,
+                        category: newEntry.category,
+                        mode: newEntry.app,
+                        note: newEntry.note
+                    }
+                });
+            }
+
             function refreshAllViews() {
                 updateTopTotals();
                 if (activeTab === "categories") renderCategoriesView();
                 if (activeTab === "history") renderHistoryView();
+                if (activeTab === "savings") renderSavingsView();
             }
 
             /* ============================================================================
@@ -2179,6 +2475,8 @@
                 loadEntriesFromStorage();
 
                 document.getElementById("input-date").value = getTodayISO();
+                const savDateEl = document.getElementById("input-savings-date");
+                if (savDateEl) savDateEl.value = getTodayISO();
 
                 updateDeviceOwnerUI();
                 renderPersonSelector();
@@ -2229,6 +2527,34 @@
                     if (e.key === "Enter") handleSaveEntry();
                 });
 
+                const savingsTopBtn = document.getElementById("btn-savings-top");
+                if (savingsTopBtn) {
+                    savingsTopBtn.addEventListener("click", () => {
+                        switchTab("savings");
+                    });
+                }
+
+                const savPPBtn = document.getElementById("sav-mode-phonepe");
+                const savCashBtn = document.getElementById("sav-mode-cash");
+                const savLabel = document.getElementById("sav-input-label");
+                if (savPPBtn && savCashBtn) {
+                    savPPBtn.addEventListener("click", () => {
+                        selectedSavingsMode = "PhonePe";
+                        savPPBtn.classList.add("selected");
+                        savCashBtn.classList.remove("selected");
+                        if (savLabel) savLabel.textContent = "Enter PhonePe Savings (₹)";
+                    });
+                    savCashBtn.addEventListener("click", () => {
+                        selectedSavingsMode = "Net Cash";
+                        savCashBtn.classList.add("selected");
+                        savPPBtn.classList.remove("selected");
+                        if (savLabel) savLabel.textContent = "Enter Net Cash Savings (₹)";
+                    });
+                }
+
+                const saveSavingsBtn = document.getElementById("btn-save-savings");
+                if (saveSavingsBtn) saveSavingsBtn.addEventListener("click", handleSaveSavings);
+
                 document.getElementById("btn-sync-now").addEventListener("click", () => {
                     syncFromGoogleSheet(true);
                 });
@@ -2239,7 +2565,7 @@
                 });
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
                 const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
-                document.getElementById("btn-clear-all").addEventListener("click", function () { handleClearAllEntries(this); });
+                const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
 
                 document.getElementById("btn-reset-filter").addEventListener("click", () => {
                     historyCategoryFilter = null;
