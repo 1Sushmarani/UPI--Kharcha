@@ -1610,7 +1610,7 @@
             let selectedCategory = "Groceries";
             let selectedSavingsMode = "PhonePe";
             let activeTab = "add";
-            let periodFilter = "this-month";
+            let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
             let historyCategoryFilter = null;
             let toastTimer = null;
 
@@ -1803,11 +1803,67 @@
                 }
             }
 
+            function getCurrentMonthPrefix() {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+            }
+
+            function formatMonthLabel(monthPrefix) {
+                if (monthPrefix === "all-time") return "All Time";
+                const parts = String(monthPrefix).split("-");
+                if (parts.length !== 2) return monthPrefix;
+                const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                const mIdx = parseInt(parts[1], 10) - 1;
+                const currentPrefix = getCurrentMonthPrefix();
+                const base = `${months[mIdx] || parts[1]} ${parts[0]}`;
+                return monthPrefix === currentPrefix ? `${base} (This Month)` : base;
+            }
+
+            function populateMonthDropdown() {
+                const sel = document.getElementById("period-select");
+                if (!sel) return;
+
+                const currentPrefix = getCurrentMonthPrefix();
+                const monthSet = new Set([currentPrefix]);
+
+                entries.forEach(item => {
+                    if (!item || !item.date) return;
+                    const norm = normalizeDateStr(item.date);
+                    if (/^\d{4}-\d{2}/.test(norm)) {
+                        monthSet.add(norm.slice(0, 7));
+                    }
+                });
+
+                // Sort newest month first
+                const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+
+                // Preserve selection if still valid; default to current month
+                if (periodFilter === "this-month") {
+                    periodFilter = currentPrefix;
+                } else if (periodFilter !== "all-time" && !monthSet.has(periodFilter)) {
+                    periodFilter = currentPrefix;
+                }
+
+                sel.innerHTML = "";
+                sortedMonths.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m;
+                    opt.textContent = formatMonthLabel(m);
+                    if (m === periodFilter) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+
+                const allOpt = document.createElement("option");
+                allOpt.value = "all-time";
+                allOpt.textContent = "All Time";
+                if (periodFilter === "all-time") allOpt.selected = true;
+                sel.appendChild(allOpt);
+            }
+
             function getPeriodEntries() {
                 if (periodFilter === "all-time") return [...entries];
-                const now = new Date();
-                const currentPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-                return entries.filter(item => item.date && normalizeDateStr(item.date).startsWith(currentPrefix));
+                const prefix = periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter;
+                return entries.filter(item => item.date && normalizeDateStr(item.date).startsWith(prefix));
             }
 
             function getFilteredEntries() {
@@ -2000,7 +2056,7 @@
 
             function updateTopTotals() {
                 const { openingTotal, omuuuOpening, spentTotal, remaining } = calculateTotals();
-                const periodText = periodFilter === "this-month" ? "This Month" : "All Time";
+                const periodText = formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter);
                 const whoSuffix = personFilter === "All" ? "" : ` (${personFilter})`;
 
                 const headerBadge = document.getElementById("header-balance-badge");
@@ -2034,7 +2090,7 @@
                 const whoSuffix = personFilter === "All" ? "" : ` • ${personFilter}`;
 
                 document.getElementById("cat-banner-label").textContent =
-                    (periodFilter === "this-month" ? "Total Spent (This Month" : "Total Spent (All Time") + whoSuffix + ")";
+                    `Total Spent (${formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter)}${whoSuffix})`;
                 document.getElementById("cat-banner-total").textContent = formatINR(spentTotal);
                 document.getElementById("cat-banner-count").textContent = String(expenseEntries.length);
 
@@ -2260,6 +2316,7 @@
             }
 
             function refreshAllViews() {
+                populateMonthDropdown();
                 updateTopTotals();
                 if (activeTab === "categories") renderCategoriesView();
                 if (activeTab === "history") renderHistoryView();
