@@ -1200,7 +1200,6 @@
                     <option value="all-time">All Time</option>
                 </select>
                 <button type="button" id="btn-clear-sample" class="btn-clear-sample" style="display:none;">Clear Sample</button>
-                <button type="button" id="btn-clear-top" class="btn-clear-top" title="Clear all entries">🗑️ Clear</button>
             </div>
         </header>
 
@@ -2239,7 +2238,7 @@
                     refreshAllViews();
                 });
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
-                document.getElementById("btn-clear-top").addEventListener("click", function () { handleClearAllEntries(this); });
+                const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
                 document.getElementById("btn-clear-all").addEventListener("click", function () { handleClearAllEntries(this); });
 
                 document.getElementById("btn-reset-filter").addEventListener("click", () => {
