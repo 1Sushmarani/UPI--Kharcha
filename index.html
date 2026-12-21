@@ -1084,6 +1084,41 @@
             line-height: 1;
         }
 
+        .history-date-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            margin-bottom: 12px;
+        }
+
+        .history-date-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .history-date-select {
+            flex: 1;
+            max-width: 220px;
+            appearance: none;
+            background: #ffffff;
+            border: 1.5px solid var(--brand-border);
+            color: var(--brand-primary);
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 99px;
+            cursor: pointer;
+            outline: none;
+            text-align: center;
+        }
+
         .history-actions {
             display: inline-flex;
             align-items: center;
@@ -1467,6 +1502,13 @@
                     </div>
                 </div>
 
+                <div class="history-date-bar">
+                    <span class="history-date-label">📅 Showing Date:</span>
+                    <select id="history-date-select" class="history-date-select" aria-label="Filter History by Date">
+                        <option value="today">Today</option>
+                    </select>
+                </div>
+
                 <div id="history-list" class="history-list"></div>
             </section>
 
@@ -1568,7 +1610,7 @@
                Paste your Web App URL from Apps Script (Deploy -> Manage deployments)
                starting with "https://script.google.com/macros/s/" and ending with "/exec"
                ============================================================================ */
-            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyAnRl5u_gBDpN0KDz7cZfDkaYI488-HoVlNF8t4R2ZCIBNhLbtijKnuGFUgFdQUKo/exec";
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyAnRl5u_gBDpN0KDz7cZfDkaYI488-HoVlNF8t4R2ZCIBNhLbtijKnuGFUgFdQUKo/exec"";
 
             /* ============================================================================
                1. CONFIGURATION & MASTER DATA
@@ -1595,6 +1637,7 @@
                 { id: "Shopping", label: "Shopping", icon: "🛍️", bg: "#fce7f3", color: "#be185d", bar: "#ec4899" },
                 { id: "Medical", label: "Medical", icon: "💊", bg: "#ffe4e6", color: "#be123c", bar: "#f43f5e" },
                 { id: "Recharge", label: "Recharge", icon: "📱", bg: "#ede9fe", color: "#6d28d9", bar: "#8b5cf6" },
+                { id: "Cloth Wash", label: "Cloth Wash", icon: "🧺", bg: "#cffafe", color: "#0e7490", bar: "#06b6d4" },
                 { id: "Others", label: "Others", icon: "📦", bg: "#f1f5f9", color: "#334155", bar: "#64748b" }
             ];
 
@@ -1612,6 +1655,7 @@
             let activeTab = "add";
             let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
             let historyCategoryFilter = null;
+            let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
             let toastTimer = null;
 
             function isSyncEnabled() {
@@ -2141,8 +2185,57 @@
                 });
             }
 
+            function formatDateOptionLabel(isoStr) {
+                if (isoStr === "all-dates") return "All Dates (This Period)";
+                const today = getTodayISO();
+                const readable = formatReadableDate(isoStr);
+                const year = String(isoStr).slice(0, 4);
+                if (isoStr === today) return `Today (${readable})`;
+                return `${readable} ${year}`;
+            }
+
+            function populateHistoryDateDropdown(baseList) {
+                const sel = document.getElementById("history-date-select");
+                if (!sel) return;
+
+                const today = getTodayISO();
+                const dateSet = new Set([today]);
+                baseList.forEach(tx => {
+                    if (tx && tx.date) {
+                        dateSet.add(normalizeDateStr(tx.date));
+                    }
+                });
+
+                const sortedDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+                if (historyDateFilter !== "all-dates" && !dateSet.has(historyDateFilter)) {
+                    historyDateFilter = today;
+                }
+
+                sel.innerHTML = "";
+                sortedDates.forEach(d => {
+                    const opt = document.createElement("option");
+                    opt.value = d;
+                    opt.textContent = formatDateOptionLabel(d);
+                    if (d === historyDateFilter) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+
+                const allOpt = document.createElement("option");
+                allOpt.value = "all-dates";
+                allOpt.textContent = "All Dates (This Period)";
+                if (historyDateFilter === "all-dates") allOpt.selected = true;
+                sel.appendChild(allOpt);
+            }
+
             function renderHistoryView() {
-                let list = getFilteredEntries().filter(tx => !isSavingsRow(tx));
+                let baseList = getFilteredEntries().filter(tx => !isSavingsRow(tx));
+                populateHistoryDateDropdown(baseList);
+
+                let list = baseList;
+                if (historyDateFilter !== "all-dates") {
+                    list = list.filter(tx => normalizeDateStr(tx.date) === historyDateFilter);
+                }
 
                 const filterLabel = document.getElementById("history-filter-label");
                 const resetBtn = document.getElementById("btn-reset-filter");
@@ -2162,7 +2255,8 @@
                 container.innerHTML = "";
 
                 if (list.length === 0) {
-                    container.innerHTML = `<div class="empty-state">No entries found for this selection.<br>Tap <strong>Add</strong> below to record an expense or salary!</div>`;
+                    const dateMsg = historyDateFilter === getTodayISO() ? "today" : formatDateOptionLabel(historyDateFilter);
+                    container.innerHTML = `<div class="empty-state">No entries found for <strong>${escapeHTML(dateMsg)}</strong>.<br>Use the date dropdown above to view other days!</div>`;
                     return;
                 }
 
@@ -2623,6 +2717,14 @@
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
                 const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
                 const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
+
+                const histDateSel = document.getElementById("history-date-select");
+                if (histDateSel) {
+                    histDateSel.addEventListener("change", e => {
+                        historyDateFilter = e.target.value;
+                        renderHistoryView();
+                    });
+                }
 
                 document.getElementById("btn-reset-filter").addEventListener("click", () => {
                     historyCategoryFilter = null;
