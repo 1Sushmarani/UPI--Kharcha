@@ -1599,6 +1599,8 @@
                     </div>
                 </div>
 
+                <div id="categories-mode-bar" class="history-mode-bar" role="group" aria-label="Highlight & Filter Categories by Payment Mode"></div>
+
                 <div class="section-label">
                     <span>Category-Wise Breakdown</span>
                     <span style="font-size: 11px; text-transform: none; color: var(--text-muted);">Tap category to view entries</span>
@@ -1621,7 +1623,6 @@
 
                 <div id="history-cat-bar" class="history-cat-bar" role="group" aria-label="Filter History by Category"></div>
 
-                <div id="history-mode-bar" class="history-mode-bar" role="group" aria-label="Highlight & Filter History by Payment Mode"></div>
 
                 <div class="history-date-bar">
                     <span class="history-date-label">Showing Date:</span>
@@ -1782,7 +1783,7 @@
             let activeTab = "add";
             let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
             let historyCategoryFilter = null;
-            let historyModeFilter = null;
+            let categoryModeFilter = null;
             let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
             let toastTimer = null;
 
@@ -2255,15 +2256,78 @@
                 clearBtn.classList.toggle("hidden", !hasSamples);
             }
 
+            function renderCategoriesModeBar(expenseEntries) {
+                const bar = document.getElementById("categories-mode-bar");
+                if (!bar) return;
+                bar.innerHTML = "";
+
+                const totalsByMode = {};
+                PAYMENT_APPS.forEach(app => { totalsByMode[app.id] = 0; });
+                expenseEntries.forEach(tx => {
+                    const m = tx.app || "PhonePe";
+                    totalsByMode[m] = (totalsByMode[m] || 0) + (Number(tx.amount) || 0);
+                });
+
+                let topMode = null;
+                let maxAmt = 0;
+                PAYMENT_APPS.forEach(app => {
+                    const amt = totalsByMode[app.id] || 0;
+                    if (amt > maxAmt) {
+                        maxAmt = amt;
+                        topMode = app.id;
+                    }
+                });
+
+                const allBtn = document.createElement("button");
+                allBtn.type = "button";
+                allBtn.className = "hist-mode-pill" + (!categoryModeFilter ? " active" : "");
+                allBtn.textContent = "All Modes";
+                allBtn.addEventListener("click", () => {
+                    categoryModeFilter = null;
+                    renderCategoriesView();
+                });
+                bar.appendChild(allBtn);
+
+                PAYMENT_APPS.forEach(app => {
+                    const amt = totalsByMode[app.id] || 0;
+                    const isTop = (topMode === app.id && maxAmt > 0);
+                    const isSelected = (categoryModeFilter === app.id);
+
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "hist-mode-pill" +
+                        (isSelected ? " active" : "") +
+                        (!isSelected && isTop ? " top-mode" : "");
+
+                    const amtText = amt > 0 ? ` ${formatINR(amt)}` : "";
+                    const star = isTop ? " 🏆" : "";
+                    btn.innerHTML = `<span class="app-dot" style="background:${app.dotColor}"></span><span>${app.label}${amtText}${star}</span>`;
+                    btn.title = isTop ? `Highest spend mode: ${app.label} (${formatINR(amt)})` : `Filter by ${app.label}`;
+                    btn.addEventListener("click", () => {
+                        categoryModeFilter = (categoryModeFilter === app.id) ? null : app.id;
+                        renderCategoriesView();
+                    });
+                    bar.appendChild(btn);
+                });
+            }
+
             function renderCategoriesView() {
                 const filtered = getFilteredEntries();
-                const expenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
-                const { openingTotal, spentTotal, remaining } = calculateTotals();
+                const allExpenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
+                renderCategoriesModeBar(allExpenseEntries);
+
+                const expenseEntries = categoryModeFilter
+                    ? allExpenseEntries.filter(tx => (tx.app || "PhonePe") === categoryModeFilter)
+                    : allExpenseEntries;
+
+                const { openingTotal, remaining } = calculateTotals();
+                const displayedSpent = expenseEntries.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
                 const whoSuffix = personFilter === "All" ? "" : ` • ${personFilter}`;
+                const modeSuffix = categoryModeFilter ? ` • ${categoryModeFilter}` : "";
 
                 document.getElementById("cat-banner-label").textContent =
-                    `Total Spent (${formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter)}${whoSuffix})`;
-                document.getElementById("cat-banner-total").textContent = formatINR(spentTotal);
+                    `Total Spent (${formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter)}${whoSuffix}${modeSuffix})`;
+                document.getElementById("cat-banner-total").textContent = formatINR(displayedSpent);
                 document.getElementById("cat-banner-count").textContent = String(expenseEntries.length);
 
                 document.getElementById("cat-opening-summary").textContent = `Opening Balance: ${formatINR(openingTotal)}`;
@@ -2281,7 +2345,7 @@
                 }).sort((a, b) => b.total - a.total);
 
                 stats.forEach(stat => {
-                    const pct = spentTotal > 0 ? Math.round((stat.total / spentTotal) * 100) : 0;
+                    const pct = displayedSpent > 0 ? Math.round((stat.total / displayedSpent) * 100) : 0;
 
                     const card = document.createElement("div");
                     card.className = "cat-stat-card";
@@ -2387,64 +2451,6 @@
                 sel.appendChild(allOpt);
             }
 
-            function renderHistoryModeBar(contextList) {
-                const bar = document.getElementById("history-mode-bar");
-                if (!bar) return;
-                bar.innerHTML = "";
-
-                // Compute spend per payment mode from current date + category + person context
-                const expenseOnly = contextList.filter(tx => !isOpeningBalanceRow(tx));
-                const totalsByMode = {};
-                PAYMENT_APPS.forEach(app => { totalsByMode[app.id] = 0; });
-                expenseOnly.forEach(tx => {
-                    const m = tx.app || "PhonePe";
-                    totalsByMode[m] = (totalsByMode[m] || 0) + (Number(tx.amount) || 0);
-                });
-
-                // Find the highest spending mode (if any spend exists)
-                let topMode = null;
-                let maxAmt = 0;
-                PAYMENT_APPS.forEach(app => {
-                    const amt = totalsByMode[app.id] || 0;
-                    if (amt > maxAmt) {
-                        maxAmt = amt;
-                        topMode = app.id;
-                    }
-                });
-
-                const allBtn = document.createElement("button");
-                allBtn.type = "button";
-                allBtn.className = "hist-mode-pill" + (!historyModeFilter ? " active" : "");
-                allBtn.textContent = "All Modes";
-                allBtn.addEventListener("click", () => {
-                    historyModeFilter = null;
-                    renderHistoryView();
-                });
-                bar.appendChild(allBtn);
-
-                PAYMENT_APPS.forEach(app => {
-                    const amt = totalsByMode[app.id] || 0;
-                    const isTop = (topMode === app.id && maxAmt > 0);
-                    const isSelected = (historyModeFilter === app.id);
-
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "hist-mode-pill" +
-                        (isSelected ? " active" : "") +
-                        (!isSelected && isTop ? " top-mode" : "");
-
-                    const amtText = amt > 0 ? ` ${formatINR(amt)}` : "";
-                    const star = isTop ? " 🏆" : "";
-                    btn.innerHTML = `<span class="app-dot" style="background:${app.dotColor}"></span><span>${app.label}${amtText}${star}</span>`;
-                    btn.title = isTop ? `Highest spend mode: ${app.label} (${formatINR(amt)})` : `Filter by ${app.label}`;
-                    btn.addEventListener("click", () => {
-                        historyModeFilter = (historyModeFilter === app.id) ? null : app.id;
-                        renderHistoryView();
-                    });
-                    bar.appendChild(btn);
-                });
-            }
-
             function renderHistoryView() {
                 renderHistoryCategoryBar();
 
@@ -2465,22 +2471,11 @@
                     list = list.filter(tx => tx.category === historyCategoryFilter);
                 }
 
-                // Render payment mode highlight bar using the current date + category + person entries
-                renderHistoryModeBar(list);
-
-                if (historyModeFilter) {
-                    list = list.filter(tx => (tx.app || "PhonePe") === historyModeFilter);
-                }
-
                 const filterLabel = document.getElementById("history-filter-label");
                 const resetBtn = document.getElementById("btn-reset-filter");
 
-                const activeParts = [];
-                if (historyCategoryFilter) activeParts.push(historyCategoryFilter);
-                if (historyModeFilter) activeParts.push(historyModeFilter);
-
-                if (activeParts.length > 0) {
-                    filterLabel.textContent = `Filter: ${activeParts.join(" • ")}`;
+                if (historyCategoryFilter) {
+                    filterLabel.textContent = `Category: ${historyCategoryFilter}`;
                     resetBtn.style.display = "inline-block";
                 } else {
                     filterLabel.textContent = personFilter === "All" ? "All Entries" : `${personFilter}'s Entries`;
@@ -2978,7 +2973,6 @@
 
                 document.getElementById("btn-reset-filter").addEventListener("click", () => {
                     historyCategoryFilter = null;
-                    historyModeFilter = null;
                     renderHistoryView();
                 });
                 document.getElementById("btn-download-csv").addEventListener("click", handleDownloadCSV);
