@@ -1084,6 +1084,40 @@
             line-height: 1;
         }
 
+        .history-cat-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .hist-cat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 10px;
+            border-radius: 99px;
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .hist-cat-pill:active {
+            transform: scale(0.95);
+        }
+
+        .hist-cat-pill.active {
+            background: var(--brand-light);
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+            box-shadow: 0 2px 5px rgba(79, 70, 229, 0.14);
+        }
+
         .history-date-bar {
             display: flex;
             align-items: center;
@@ -1501,6 +1535,8 @@
                         <button type="button" id="btn-download-csv" class="btn-csv">⬇ CSV</button>
                     </div>
                 </div>
+
+                <div id="history-cat-bar" class="history-cat-bar" role="group" aria-label="Filter History by Category"></div>
 
                 <div class="history-date-bar">
                     <span class="history-date-label">📅 Showing Date:</span>
@@ -2185,8 +2221,36 @@
                 });
             }
 
+            function renderHistoryCategoryBar() {
+                const bar = document.getElementById("history-cat-bar");
+                if (!bar) return;
+                bar.innerHTML = "";
+
+                const allBtn = document.createElement("button");
+                allBtn.type = "button";
+                allBtn.className = "hist-cat-pill" + (!historyCategoryFilter ? " active" : "");
+                allBtn.textContent = "All";
+                allBtn.addEventListener("click", () => {
+                    historyCategoryFilter = null;
+                    renderHistoryView();
+                });
+                bar.appendChild(allBtn);
+
+                CATEGORIES.forEach(cat => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "hist-cat-pill" + (historyCategoryFilter === cat.id ? " active" : "");
+                    btn.textContent = `${cat.icon} ${cat.label}`;
+                    btn.addEventListener("click", () => {
+                        historyCategoryFilter = (historyCategoryFilter === cat.id) ? null : cat.id;
+                        renderHistoryView();
+                    });
+                    bar.appendChild(btn);
+                });
+            }
+
             function formatDateOptionLabel(isoStr) {
-                if (isoStr === "all-dates") return "All Dates (This Period)";
+                if (isoStr === "all-dates") return "All Dates";
                 const today = getTodayISO();
                 const readable = formatReadableDate(isoStr);
                 const year = String(isoStr).slice(0, 4);
@@ -2223,13 +2287,20 @@
 
                 const allOpt = document.createElement("option");
                 allOpt.value = "all-dates";
-                allOpt.textContent = "All Dates (This Period)";
+                allOpt.textContent = "All Dates";
                 if (historyDateFilter === "all-dates") allOpt.selected = true;
                 sel.appendChild(allOpt);
             }
 
             function renderHistoryView() {
-                let baseList = getFilteredEntries().filter(tx => !isSavingsRow(tx));
+                renderHistoryCategoryBar();
+
+                // Pull from ALL entries (respecting personFilter only, NOT restricted to top month period)
+                // so every older date and entry is always visible in the History dropdown
+                let baseList = entries.filter(tx => !isSavingsRow(tx));
+                if (personFilter !== "All") {
+                    baseList = baseList.filter(tx => (tx.person || "Sushma") === personFilter);
+                }
                 populateHistoryDateDropdown(baseList);
 
                 let list = baseList;
