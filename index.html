@@ -1137,20 +1137,58 @@
             white-space: nowrap;
         }
 
+        .history-date-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
         .history-date-select {
             flex: 1;
-            max-width: 220px;
+            max-width: 190px;
             appearance: none;
             background: #ffffff;
             border: 1.5px solid var(--brand-border);
             color: var(--brand-primary);
             font-size: 12px;
             font-weight: 800;
-            padding: 7px 12px;
+            padding: 7px 10px;
             border-radius: 99px;
             cursor: pointer;
             outline: none;
             text-align: center;
+        }
+
+        .history-cal-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1.5px solid var(--brand-border);
+            background: #ffffff;
+            font-size: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .history-cal-btn:active {
+            transform: scale(0.94);
+        }
+
+        .history-cal-input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            border: none;
         }
 
         .history-actions {
@@ -1539,10 +1577,16 @@
                 <div id="history-cat-bar" class="history-cat-bar" role="group" aria-label="Filter History by Category"></div>
 
                 <div class="history-date-bar">
-                    <span class="history-date-label">📅 Showing Date:</span>
-                    <select id="history-date-select" class="history-date-select" aria-label="Filter History by Date">
-                        <option value="today">Today</option>
-                    </select>
+                    <span class="history-date-label">Showing Date:</span>
+                    <div class="history-date-controls">
+                        <label class="history-cal-btn" title="Pick any date from calendar" aria-label="Pick any date from calendar">
+                            <span>📅</span>
+                            <input type="date" id="history-date-picker" class="history-cal-input" />
+                        </label>
+                        <select id="history-date-select" class="history-date-select" aria-label="Filter History by Date">
+                            <option value="today">Today</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div id="history-list" class="history-list"></div>
@@ -2264,6 +2308,9 @@
 
                 const today = getTodayISO();
                 const dateSet = new Set([today]);
+                if (historyDateFilter && historyDateFilter !== "all-dates") {
+                    dateSet.add(historyDateFilter);
+                }
                 baseList.forEach(tx => {
                     if (tx && tx.date) {
                         dateSet.add(normalizeDateStr(tx.date));
@@ -2790,9 +2837,21 @@
                 const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
 
                 const histDateSel = document.getElementById("history-date-select");
+                const histDatePicker = document.getElementById("history-date-picker");
+                if (histDatePicker) {
+                    histDatePicker.value = getTodayISO();
+                    histDatePicker.addEventListener("change", e => {
+                        if (!e.target.value) return;
+                        historyDateFilter = e.target.value;
+                        renderHistoryView();
+                    });
+                }
                 if (histDateSel) {
                     histDateSel.addEventListener("change", e => {
                         historyDateFilter = e.target.value;
+                        if (histDatePicker && historyDateFilter !== "all-dates") {
+                            histDatePicker.value = historyDateFilter;
+                        }
                         renderHistoryView();
                     });
                 }
