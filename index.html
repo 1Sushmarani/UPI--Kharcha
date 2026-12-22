@@ -1084,6 +1084,18 @@
             box-shadow: 0 2px 8px rgba(225, 29, 72, 0.16);
         }
 
+        .budget-buffer-btn {
+            border: 1.5px solid #a7f3d0;
+            background: #ecfdf5;
+            color: #065f46;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 10px 12px;
+            border-radius: 99px;
+            white-space: nowrap;
+            cursor: default;
+        }
+
         .cat-card-list {
             display: flex;
             flex-direction: column;
@@ -1708,9 +1720,13 @@
                     </div>
                 </div>
 
-                <!-- Compact Single-Button Salary Limit Alert (Omuuu Only) -->
+                <!-- Compact Two-Button Salary Limit Alert & Buffer (Omuuu Only) -->
                 <div id="budget-alert-wrap" style="margin-bottom: 12px; display: none;">
-                    <button type="button" id="budget-alert-btn" class="budget-alert-btn">✅ Within ₹25k</button>
+                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;">
+                        <button type="button" id="budget-alert-btn" class="budget-alert-btn" style="cursor: pointer;">✅ Within ₹25k</button>
+                        <button type="button" id="budget-buffer-btn" class="budget-buffer-btn">🟢 ₹16k Buffer</button>
+                    </div>
+                    <div id="budget-detail-box" style="display: none; margin-top: 8px; background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; text-align: center;"></div>
                 </div>
 
                 <!-- Date-wise Filter Bar for Categories -->
@@ -2477,6 +2493,8 @@
             function updateBudgetAlertCard() {
                 const wrap = document.getElementById("budget-alert-wrap");
                 const btn = document.getElementById("budget-alert-btn");
+                const bufferBtn = document.getElementById("budget-buffer-btn");
+                const detailBox = document.getElementById("budget-detail-box");
                 if (!wrap || !btn) return;
 
                 // Show ONLY when viewing "All" or "Omuuu" — hidden for "Sushma"
@@ -2498,16 +2516,27 @@
                     .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isEmiEntry(tx) && (tx.person || "Sushma") === "Omuuu")
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
+                const OMU_AFTER_EMI = 41000; // ₹94k salary - ₹53k EMI
+                const overLimit = omuuuSpent - OMU_MONTHLY_LIMIT;
+                const bufferLeft = Math.max(0, OMU_AFTER_EMI - Math.max(omuuuSpent, OMU_MONTHLY_LIMIT));
+
                 btn.classList.remove("warning", "danger");
 
                 if (omuuuSpent > OMU_MONTHLY_LIMIT) {
                     btn.classList.add("danger");
-                    btn.textContent = `🚨 Over ₹25k Limit by ${formatINR(omuuuSpent - OMU_MONTHLY_LIMIT)}`;
+                    btn.textContent = `🚨 Over ₹25k by ${formatINR(overLimit)}`;
                 } else if (omuuuSpent >= 20000) {
                     btn.classList.add("warning");
-                    btn.textContent = `⚠️ Near ₹25k Limit (${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left)`;
+                    btn.textContent = `⚠️ Near ₹25k (${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left)`;
                 } else {
-                    btn.textContent = `✅ Within ₹25k Limit (${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left)`;
+                    btn.textContent = `✅ Within ₹25k (${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left)`;
+                }
+
+                if (bufferBtn) {
+                    bufferBtn.textContent = `🟢 ${formatINR(bufferLeft)} left`;
+                }
+                if (detailBox) {
+                    detailBox.textContent = `Omuuu Spent (non-EMI): ${formatINR(omuuuSpent)} • Limit: ₹25,000 • Buffer left: ${formatINR(bufferLeft)}`;
                 }
             }
 
@@ -3184,6 +3213,14 @@
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
                 const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
                 const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
+
+                const alertBtnEl = document.getElementById("budget-alert-btn");
+                if (alertBtnEl) {
+                    alertBtnEl.addEventListener("click", () => {
+                        const box = document.getElementById("budget-detail-box");
+                        if (box) box.style.display = (box.style.display === "none") ? "block" : "none";
+                    });
+                }
 
                 const catDateSel = document.getElementById("cat-date-select");
                 const catDatePicker = document.getElementById("cat-date-picker");
