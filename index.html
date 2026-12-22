@@ -1681,19 +1681,19 @@
                     </div>
                 </div>
 
-                <!-- Monthly Budget Limit & Red Alert -->
+                <!-- Fixed Locked Monthly Budget Alert (Omuuu Only) -->
                 <div id="budget-alert-card" class="budget-alert-card">
                     <div class="budget-top-row">
-                        <span class="budget-title">🎯 Monthly Budget Limit</span>
-                        <div class="budget-input-wrap">
-                            <span style="font-size:12px; font-weight:800; color:var(--text-muted);">₹</span>
-                            <input type="number" id="input-monthly-budget" class="budget-input" inputmode="decimal" placeholder="Set limit" />
-                        </div>
+                        <span class="budget-title">🔒 Omuuu Monthly Budget Limit (Fixed)</span>
+                        <span style="font-size:12px; font-weight:800; color:var(--text-primary); background:#e2e8f0; padding:3px 10px; border-radius:99px;">₹25,000</span>
+                    </div>
+                    <div style="font-size:10px; color:var(--text-secondary); margin-bottom:6px; font-weight:600;">
+                        Salary ~₹94k–95k − EMI ₹56k = ~₹38k–39k left • Buffer kept: ₹13k–14k
                     </div>
                     <div class="progress-track" style="margin-top:4px; height:8px;">
                         <div id="budget-progress-fill" class="progress-fill" style="width:0%; background:#10b981;"></div>
                     </div>
-                    <div id="budget-status-msg" class="budget-status-msg">Set a monthly limit above to get a red alert when overspending.</div>
+                    <div id="budget-status-msg" class="budget-status-msg">Tracking Omuuu's expenses only (limit locked at ₹25,000/month).</div>
                 </div>
 
                 <!-- Date-wise Filter Bar for Categories -->
@@ -1894,8 +1894,7 @@
             let activeTab = "add";
             let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
             let historyCategoryFilter = null;
-            const BUDGET_STORAGE_KEY = "upi_kharcha_monthly_budget_v1";
-            let monthlyBudget = parseFloat(localStorage.getItem(BUDGET_STORAGE_KEY) || "0") || 0;
+            const OMU_MONTHLY_LIMIT = 25000; // Fixed locked limit for Omuuu only (~₹94k-95k salary - ₹56k EMI = ~₹38k-39k left)
             let categoryModeFilter = null;
             let categoryDateFilter = "all-dates";
             let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
@@ -2458,39 +2457,40 @@
                 });
             }
 
-            function updateBudgetAlertCard(monthSpentTotal) {
+            function updateBudgetAlertCard() {
                 const card = document.getElementById("budget-alert-card");
                 const fill = document.getElementById("budget-progress-fill");
                 const msg = document.getElementById("budget-status-msg");
-                const input = document.getElementById("input-monthly-budget");
-                if (!card || !fill || !msg || !input) return;
+                if (!card || !fill || !msg) return;
 
-                if (document.activeElement !== input) {
-                    input.value = monthlyBudget > 0 ? String(monthlyBudget) : "";
-                }
-
-                card.classList.remove("warning", "danger");
-                if (!monthlyBudget || monthlyBudget <= 0) {
-                    fill.style.width = "0%";
-                    fill.style.background = "#10b981";
-                    msg.textContent = "Set a monthly limit above to get a red alert when overspending.";
+                // Show ONLY when viewing "All" or "Omuuu" — hidden for "Sushma"
+                if (personFilter === "Sushma") {
+                    card.style.display = "none";
                     return;
                 }
+                card.style.display = "block";
 
-                const pct = Math.round((monthSpentTotal / monthlyBudget) * 100);
+                // Always compute from Omuuu's expenses ONLY for the selected month/period
+                const periodList = getPeriodEntries();
+                const omuuuSpent = periodList
+                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && (tx.person || "Sushma") === "Omuuu")
+                    .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+
+                card.classList.remove("warning", "danger");
+                const pct = Math.round((omuuuSpent / OMU_MONTHLY_LIMIT) * 100);
                 fill.style.width = Math.min(pct, 100) + "%";
 
-                if (monthSpentTotal > monthlyBudget) {
+                if (omuuuSpent > OMU_MONTHLY_LIMIT) {
                     card.classList.add("danger");
                     fill.style.background = "#e11d48";
-                    msg.textContent = `🚨 ALERT: Over budget by ${formatINR(monthSpentTotal - monthlyBudget)} (${pct}% of ${formatINR(monthlyBudget)} used)!`;
-                } else if (pct >= 80) {
+                    msg.textContent = `🚨 Omuuu ALERT: Over ₹25,000 limit by ${formatINR(omuuuSpent - OMU_MONTHLY_LIMIT)} (${formatINR(omuuuSpent)} spent this month)!`;
+                } else if (omuuuSpent >= 20000) {
                     card.classList.add("warning");
                     fill.style.background = "#f59e0b";
-                    msg.textContent = `⚠️ Caution: ${pct}% used (${formatINR(monthlyBudget - monthSpentTotal)} left this month).`;
+                    msg.textContent = `⚠️ Caution: Omuuu spent ${formatINR(omuuuSpent)} (${pct}% of ₹25,000 • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
                 } else {
                     fill.style.background = "#10b981";
-                    msg.textContent = `✅ On track: ${pct}% used (${formatINR(monthlyBudget - monthSpentTotal)} left this month).`;
+                    msg.textContent = `✅ On track: Omuuu spent ${formatINR(omuuuSpent)} (${pct}% of ₹25,000 • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
                 }
             }
 
@@ -2500,7 +2500,7 @@
                 const periodTotalSpent = periodExpenseEntries.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 // Update Monthly Budget Red Alert using the full month/period spend
-                updateBudgetAlertCard(periodTotalSpent);
+                updateBudgetAlertCard();
 
                 // Populate and apply date-wise filter for Categories
                 populateCategoryDateDropdown(periodExpenseEntries);
@@ -3167,19 +3167,6 @@
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
                 const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
                 const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
-
-                const budgetInput = document.getElementById("input-monthly-budget");
-                if (budgetInput) {
-                    budgetInput.addEventListener("input", e => {
-                        const val = parseFloat(e.target.value);
-                        monthlyBudget = (!isNaN(val) && val > 0) ? val : 0;
-                        localStorage.setItem(BUDGET_STORAGE_KEY, String(monthlyBudget));
-                        const filtered = getFilteredEntries();
-                        const periodExp = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
-                        const totalSp = periodExp.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-                        updateBudgetAlertCard(totalSp);
-                    });
-                }
 
                 const catDateSel = document.getElementById("cat-date-select");
                 const catDatePicker = document.getElementById("cat-date-picker");
