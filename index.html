@@ -1681,19 +1681,19 @@
                     </div>
                 </div>
 
-                <!-- Fixed Locked Monthly Budget Alert (Omuuu Only) -->
+                <!-- Fixed Locked Monthly Budget Alert (Omuuu Salary Only) -->
                 <div id="budget-alert-card" class="budget-alert-card">
                     <div class="budget-top-row">
-                        <span class="budget-title">🔒 Omuuu Monthly Budget Limit (Fixed)</span>
-                        <span style="font-size:12px; font-weight:800; color:var(--text-primary); background:#e2e8f0; padding:3px 10px; border-radius:99px;">₹25,000</span>
+                        <span class="budget-title">🔒 Omuuu Salary Spend Alert (Fixed)</span>
+                        <span style="font-size:12px; font-weight:800; color:var(--text-primary); background:#e2e8f0; padding:3px 10px; border-radius:99px;">₹25,000 / mo</span>
                     </div>
                     <div style="font-size:10px; color:var(--text-secondary); margin-bottom:6px; font-weight:600;">
-                        Salary ~₹94k–95k − EMI ₹56k = ~₹38k–39k left • Buffer kept: ₹13k–14k
+                        Based only on Salary (~₹94k–95k − ₹56k EMI = ~₹38k–39k) • Extra money added is not held/counted
                     </div>
                     <div class="progress-track" style="margin-top:4px; height:8px;">
                         <div id="budget-progress-fill" class="progress-fill" style="width:0%; background:#10b981;"></div>
                     </div>
-                    <div id="budget-status-msg" class="budget-status-msg">Tracking Omuuu's expenses only (limit locked at ₹25,000/month).</div>
+                    <div id="budget-status-msg" class="budget-status-msg">Tracks Omuuu's expenses vs fixed ₹25,000 salary limit only.</div>
                 </div>
 
                 <!-- Date-wise Filter Bar for Categories -->
@@ -2483,14 +2483,14 @@
                 if (omuuuSpent > OMU_MONTHLY_LIMIT) {
                     card.classList.add("danger");
                     fill.style.background = "#e11d48";
-                    msg.textContent = `🚨 Omuuu ALERT: Over ₹25,000 limit by ${formatINR(omuuuSpent - OMU_MONTHLY_LIMIT)} (${formatINR(omuuuSpent)} spent this month)!`;
+                    msg.textContent = `🚨 ALERT: Over ₹25,000 salary limit by ${formatINR(omuuuSpent - OMU_MONTHLY_LIMIT)} (${formatINR(omuuuSpent)} spent • extra added money not held).`;
                 } else if (omuuuSpent >= 20000) {
                     card.classList.add("warning");
                     fill.style.background = "#f59e0b";
-                    msg.textContent = `⚠️ Caution: Omuuu spent ${formatINR(omuuuSpent)} (${pct}% of ₹25,000 • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
+                    msg.textContent = `⚠️ Caution: ${formatINR(omuuuSpent)} spent (${pct}% of ₹25,000 salary limit • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
                 } else {
                     fill.style.background = "#10b981";
-                    msg.textContent = `✅ On track: Omuuu spent ${formatINR(omuuuSpent)} (${pct}% of ₹25,000 • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
+                    msg.textContent = `✅ On track: ${formatINR(omuuuSpent)} spent (${pct}% of ₹25,000 salary limit • ${formatINR(OMU_MONTHLY_LIMIT - omuuuSpent)} left).`;
                 }
             }
 
