@@ -975,6 +975,88 @@
             color: #cbd5e1;
         }
 
+        /* Monthly Budget Limit & Red Alert Card */
+        .budget-alert-card {
+            background: #f8fafc;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 13px 14px;
+            margin-bottom: 14px;
+        }
+
+        .budget-alert-card.warning {
+            background: #fffbeb;
+            border-color: #f59e0b;
+        }
+
+        .budget-alert-card.danger {
+            background: #fff1f2;
+            border-color: #e11d48;
+            box-shadow: 0 3px 10px rgba(225, 29, 72, 0.14);
+        }
+
+        .budget-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .budget-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .budget-input-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-color);
+            border-radius: 99px;
+            padding: 3px 9px;
+        }
+
+        .budget-input {
+            width: 82px;
+            border: none;
+            background: transparent;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-primary);
+            outline: none;
+            text-align: right;
+        }
+
+        .budget-status-msg {
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 6px;
+            color: var(--text-secondary);
+        }
+
+        .budget-alert-card.warning .budget-status-msg {
+            color: #b45309;
+        }
+
+        .budget-alert-card.danger .budget-status-msg {
+            color: #be123c;
+        }
+
+        .cat-top-mode-pill {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            color: #92400e;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            padding: 1px 7px;
+            border-radius: 99px;
+            margin-left: 5px;
+        }
+
         .cat-card-list {
             display: flex;
             flex-direction: column;
@@ -1599,6 +1681,35 @@
                     </div>
                 </div>
 
+                <!-- Monthly Budget Limit & Red Alert -->
+                <div id="budget-alert-card" class="budget-alert-card">
+                    <div class="budget-top-row">
+                        <span class="budget-title">🎯 Monthly Budget Limit</span>
+                        <div class="budget-input-wrap">
+                            <span style="font-size:12px; font-weight:800; color:var(--text-muted);">₹</span>
+                            <input type="number" id="input-monthly-budget" class="budget-input" inputmode="decimal" placeholder="Set limit" />
+                        </div>
+                    </div>
+                    <div class="progress-track" style="margin-top:4px; height:8px;">
+                        <div id="budget-progress-fill" class="progress-fill" style="width:0%; background:#10b981;"></div>
+                    </div>
+                    <div id="budget-status-msg" class="budget-status-msg">Set a monthly limit above to get a red alert when overspending.</div>
+                </div>
+
+                <!-- Date-wise Filter Bar for Categories -->
+                <div class="history-date-bar">
+                    <span class="history-date-label">📅 Date View:</span>
+                    <div class="history-date-controls">
+                        <label class="history-cal-btn" title="Pick a date for Categories" aria-label="Pick a date for Categories">
+                            <span>📅</span>
+                            <input type="date" id="cat-date-picker" class="history-cal-input" />
+                        </label>
+                        <select id="cat-date-select" class="history-date-select" aria-label="Filter Categories by Date">
+                            <option value="all-dates">All Dates (This Month)</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div id="categories-mode-bar" class="history-mode-bar" role="group" aria-label="Highlight & Filter Categories by Payment Mode"></div>
 
                 <div class="section-label">
@@ -1783,7 +1894,10 @@
             let activeTab = "add";
             let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
             let historyCategoryFilter = null;
+            const BUDGET_STORAGE_KEY = "upi_kharcha_monthly_budget_v1";
+            let monthlyBudget = parseFloat(localStorage.getItem(BUDGET_STORAGE_KEY) || "0") || 0;
             let categoryModeFilter = null;
+            let categoryDateFilter = "all-dates";
             let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
             let toastTimer = null;
 
@@ -2311,22 +2425,103 @@
                 });
             }
 
+            function populateCategoryDateDropdown(baseExpenseList) {
+                const sel = document.getElementById("cat-date-select");
+                if (!sel) return;
+
+                const today = getTodayISO();
+                const dateSet = new Set([today]);
+                if (categoryDateFilter && categoryDateFilter !== "all-dates") {
+                    dateSet.add(categoryDateFilter);
+                }
+                baseExpenseList.forEach(tx => {
+                    if (tx && tx.date) {
+                        dateSet.add(normalizeDateStr(tx.date));
+                    }
+                });
+
+                const sortedDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+                sel.innerHTML = "";
+                const allOpt = document.createElement("option");
+                allOpt.value = "all-dates";
+                allOpt.textContent = "All Dates (This Month)";
+                if (categoryDateFilter === "all-dates") allOpt.selected = true;
+                sel.appendChild(allOpt);
+
+                sortedDates.forEach(d => {
+                    const opt = document.createElement("option");
+                    opt.value = d;
+                    opt.textContent = d === today ? `Today (${formatReadableDate(d)})` : `${formatReadableDate(d)} ${String(d).slice(0, 4)}`;
+                    if (d === categoryDateFilter) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            }
+
+            function updateBudgetAlertCard(monthSpentTotal) {
+                const card = document.getElementById("budget-alert-card");
+                const fill = document.getElementById("budget-progress-fill");
+                const msg = document.getElementById("budget-status-msg");
+                const input = document.getElementById("input-monthly-budget");
+                if (!card || !fill || !msg || !input) return;
+
+                if (document.activeElement !== input) {
+                    input.value = monthlyBudget > 0 ? String(monthlyBudget) : "";
+                }
+
+                card.classList.remove("warning", "danger");
+                if (!monthlyBudget || monthlyBudget <= 0) {
+                    fill.style.width = "0%";
+                    fill.style.background = "#10b981";
+                    msg.textContent = "Set a monthly limit above to get a red alert when overspending.";
+                    return;
+                }
+
+                const pct = Math.round((monthSpentTotal / monthlyBudget) * 100);
+                fill.style.width = Math.min(pct, 100) + "%";
+
+                if (monthSpentTotal > monthlyBudget) {
+                    card.classList.add("danger");
+                    fill.style.background = "#e11d48";
+                    msg.textContent = `🚨 ALERT: Over budget by ${formatINR(monthSpentTotal - monthlyBudget)} (${pct}% of ${formatINR(monthlyBudget)} used)!`;
+                } else if (pct >= 80) {
+                    card.classList.add("warning");
+                    fill.style.background = "#f59e0b";
+                    msg.textContent = `⚠️ Caution: ${pct}% used (${formatINR(monthlyBudget - monthSpentTotal)} left this month).`;
+                } else {
+                    fill.style.background = "#10b981";
+                    msg.textContent = `✅ On track: ${pct}% used (${formatINR(monthlyBudget - monthSpentTotal)} left this month).`;
+                }
+            }
+
             function renderCategoriesView() {
                 const filtered = getFilteredEntries();
-                const allExpenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
-                renderCategoriesModeBar(allExpenseEntries);
+                const periodExpenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
+                const periodTotalSpent = periodExpenseEntries.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+
+                // Update Monthly Budget Red Alert using the full month/period spend
+                updateBudgetAlertCard(periodTotalSpent);
+
+                // Populate and apply date-wise filter for Categories
+                populateCategoryDateDropdown(periodExpenseEntries);
+                const dateFilteredExpenses = (categoryDateFilter && categoryDateFilter !== "all-dates")
+                    ? periodExpenseEntries.filter(tx => normalizeDateStr(tx.date) === categoryDateFilter)
+                    : periodExpenseEntries;
+
+                renderCategoriesModeBar(dateFilteredExpenses);
 
                 const expenseEntries = categoryModeFilter
-                    ? allExpenseEntries.filter(tx => (tx.app || "PhonePe") === categoryModeFilter)
-                    : allExpenseEntries;
+                    ? dateFilteredExpenses.filter(tx => (tx.app || "PhonePe") === categoryModeFilter)
+                    : dateFilteredExpenses;
 
                 const { openingTotal, remaining } = calculateTotals();
                 const displayedSpent = expenseEntries.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
                 const whoSuffix = personFilter === "All" ? "" : ` • ${personFilter}`;
+                const dateSuffix = (categoryDateFilter && categoryDateFilter !== "all-dates") ? ` • ${formatReadableDate(categoryDateFilter)}` : "";
                 const modeSuffix = categoryModeFilter ? ` • ${categoryModeFilter}` : "";
 
                 document.getElementById("cat-banner-label").textContent =
-                    `Total Spent (${formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter)}${whoSuffix}${modeSuffix})`;
+                    `Total Spent (${formatMonthLabel(periodFilter === "this-month" ? getCurrentMonthPrefix() : periodFilter)}${whoSuffix}${dateSuffix}${modeSuffix})`;
                 document.getElementById("cat-banner-total").textContent = formatINR(displayedSpent);
                 document.getElementById("cat-banner-count").textContent = String(expenseEntries.length);
 
@@ -2341,11 +2536,30 @@
                 const stats = CATEGORIES.map(cat => {
                     const items = expenseEntries.filter(tx => tx.category === cat.id);
                     const total = items.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-                    return { ...cat, items, total, count: items.length };
+
+                    // Find which payment mode was used most inside this category
+                    const modeTotals = {};
+                    items.forEach(tx => {
+                        const m = tx.app || "PhonePe";
+                        modeTotals[m] = (modeTotals[m] || 0) + (Number(tx.amount) || 0);
+                    });
+                    let topMode = null;
+                    let topModeAmt = 0;
+                    Object.keys(modeTotals).forEach(m => {
+                        if (modeTotals[m] > topModeAmt) {
+                            topModeAmt = modeTotals[m];
+                            topMode = m;
+                        }
+                    });
+
+                    return { ...cat, items, total, count: items.length, topMode, topModeAmt };
                 }).sort((a, b) => b.total - a.total);
 
                 stats.forEach(stat => {
                     const pct = displayedSpent > 0 ? Math.round((stat.total / displayedSpent) * 100) : 0;
+                    const modeHint = stat.topMode
+                        ? `<span class="cat-top-mode-pill">${escapeHTML(stat.topMode)} most 🏆</span>`
+                        : "";
 
                     const card = document.createElement("div");
                     card.className = "cat-stat-card";
@@ -2354,7 +2568,7 @@
                             <div class="cat-stat-left">
                                 <div class="cat-icon-circle" style="background:${stat.bg}; color:${stat.color};">${stat.icon}</div>
                                 <div>
-                                    <div class="cat-stat-name">${stat.label}</div>
+                                    <div class="cat-stat-name">${stat.label}${modeHint}</div>
                                     <div class="cat-stat-meta">${stat.count} ${stat.count === 1 ? "entry" : "entries"}</div>
                                 </div>
                             </div>
@@ -2370,6 +2584,9 @@
 
                     card.addEventListener("click", () => {
                         historyCategoryFilter = stat.id;
+                        if (categoryDateFilter && categoryDateFilter !== "all-dates") {
+                            historyDateFilter = categoryDateFilter;
+                        }
                         switchTab("history");
                     });
 
@@ -2950,6 +3167,39 @@
                 document.getElementById("btn-clear-sample").addEventListener("click", handleClearSamples);
                 const clearTopBtn = document.getElementById("btn-clear-top"); if (clearTopBtn) clearTopBtn.addEventListener("click", function () { handleClearAllEntries(this); });
                 const clearAllBtn = document.getElementById("btn-clear-all"); if (clearAllBtn) clearAllBtn.addEventListener("click", function () { handleClearAllEntries(this); });
+
+                const budgetInput = document.getElementById("input-monthly-budget");
+                if (budgetInput) {
+                    budgetInput.addEventListener("input", e => {
+                        const val = parseFloat(e.target.value);
+                        monthlyBudget = (!isNaN(val) && val > 0) ? val : 0;
+                        localStorage.setItem(BUDGET_STORAGE_KEY, String(monthlyBudget));
+                        const filtered = getFilteredEntries();
+                        const periodExp = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
+                        const totalSp = periodExp.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+                        updateBudgetAlertCard(totalSp);
+                    });
+                }
+
+                const catDateSel = document.getElementById("cat-date-select");
+                const catDatePicker = document.getElementById("cat-date-picker");
+                if (catDatePicker) {
+                    catDatePicker.value = getTodayISO();
+                    catDatePicker.addEventListener("change", e => {
+                        if (!e.target.value) return;
+                        categoryDateFilter = e.target.value;
+                        renderCategoriesView();
+                    });
+                }
+                if (catDateSel) {
+                    catDateSel.addEventListener("change", e => {
+                        categoryDateFilter = e.target.value;
+                        if (catDatePicker && categoryDateFilter !== "all-dates") {
+                            catDatePicker.value = categoryDateFilter;
+                        }
+                        renderCategoriesView();
+                    });
+                }
 
                 const histDateSel = document.getElementById("history-date-select");
                 const histDatePicker = document.getElementById("history-date-picker");
