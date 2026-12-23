@@ -2814,8 +2814,17 @@
                         </div>
                         <div class="tx-right">
                             <span class="tx-amount ${isCredit ? "credit" : ""}">${isCredit ? "+" : ""}${formatINR(tx.amount)}</span>
+                            ${deviceOwner === "Sushma" ? `<button type="button" class="btn-delete" data-del-id="${escapeHTML(tx.id)}" title="Delete entry" aria-label="Delete entry">🗑️</button>` : ""}
                         </div>
                     `;
+
+                    const delBtn = card.querySelector(".btn-delete");
+                    if (delBtn) {
+                        delBtn.addEventListener("click", () => {
+                            if (deviceOwner !== "Sushma") return;
+                            deleteEntryById(tx.id);
+                        });
+                    }
 
                     container.appendChild(card);
                 });
@@ -2884,8 +2893,16 @@
                         </div>
                         <div class="tx-right">
                             <span class="tx-amount credit">+${formatINR(tx.amount)}</span>
+                            ${deviceOwner === "Sushma" ? `<button type="button" class="btn-delete" data-del-id="${escapeHTML(tx.id)}" title="Delete savings entry" aria-label="Delete savings entry">🗑️</button>` : ""}
                         </div>
                     `;
+                    const delBtn = card.querySelector(".btn-delete");
+                    if (delBtn) {
+                        delBtn.addEventListener("click", () => {
+                            if (deviceOwner !== "Sushma") return;
+                            deleteEntryById(tx.id);
+                        });
+                    }
                     listEl.appendChild(card);
                 });
             }
