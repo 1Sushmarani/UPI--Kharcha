@@ -1940,6 +1940,7 @@
             let categoryDateFilter = "all-dates";
             let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
             let toastTimer = null;
+            let isSavingEntry = false;
 
             function isSyncEnabled() {
                 return SCRIPT_URL && SCRIPT_URL.startsWith("https://script.google.com/macros/s/");
@@ -2094,19 +2095,30 @@
                 setSyncTag(true, "⏳ Syncing...");
 
                 try {
-                    const response = await fetch(SCRIPT_URL, { method: "GET", redirect: "follow" });
+                    const syncUrl = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+                    const response = await fetch(syncUrl, { method: "GET", redirect: "follow", cache: "no-store" });
                     const payload = await response.json();
                     if (payload && payload.status === "ok" && Array.isArray(payload.entries)) {
-                        entries = payload.entries.map(row => ({
-                            id: String(row.id),
-                            date: normalizeDateStr(row.date),
-                            person: String(row.person || "Sushma"),
-                            amount: Number(row.amount) || 0,
-                            category: String(row.category || "Others"),
-                            app: String(row.mode || row.app || "PhonePe"),
-                            note: String(row.note || ""),
-                            isSample: false
-                        }));
+                        const seenIds = new Set();
+                        const seenKeys = new Set();
+                        entries = [];
+                        payload.entries.forEach(row => {
+                            const entry = {
+                                id: String(row.id),
+                                date: normalizeDateStr(row.date),
+                                person: String(row.person || "Sushma"),
+                                amount: Number(row.amount) || 0,
+                                category: String(row.category || "Others"),
+                                app: String(row.mode || row.app || "PhonePe"),
+                                note: String(row.note || ""),
+                                isSample: false
+                            };
+                            const dupKey = `${entry.date}|${entry.person}|${entry.amount}|${entry.category}|${entry.app}|${entry.note.trim().toLowerCase()}`;
+                            if (seenIds.has(entry.id) || seenKeys.has(dupKey)) return;
+                            seenIds.add(entry.id);
+                            seenKeys.add(dupKey);
+                            entries.push(entry);
+                        });
                         saveEntriesToStorage();
                         localStorage.setItem(INIT_FLAG_KEY, "true");
                         refreshAllViews();
@@ -2926,18 +2938,33 @@
                 renderSavingsView();
                 showToast(`Savings ${formatINR(newEntry.amount)} saved!`, "💰");
 
-                await pushActionToSheet({
-                    action: "add",
-                    entry: {
-                        id: newEntry.id,
-                        date: newEntry.date,
-                        person: newEntry.person,
-                        amount: newEntry.amount,
-                        category: newEntry.category,
-                        mode: newEntry.app,
-                        note: newEntry.note
+                isSavingEntry = true;
+                const saveBtnEl = document.getElementById("btn-save-expense");
+                const origBtnText = saveBtnEl ? saveBtnEl.textContent : "";
+                if (saveBtnEl) {
+                    saveBtnEl.disabled = true;
+                    saveBtnEl.textContent = "⏳ Saving...";
+                }
+                try {
+                    await pushActionToSheet({
+                        action: "add",
+                        entry: {
+                            id: newEntry.id,
+                            date: newEntry.date,
+                            person: newEntry.person,
+                            amount: newEntry.amount,
+                            category: newEntry.category,
+                            mode: newEntry.app,
+                            note: newEntry.note
+                        }
+                    });
+                } finally {
+                    isSavingEntry = false;
+                    if (saveBtnEl) {
+                        saveBtnEl.textContent = origBtnText || "✓ Save & Sync Expense";
+                        updatePersonLockState();
                     }
-                });
+                }
             }
 
             function refreshAllViews() {
@@ -2966,6 +2993,7 @@
             }
 
             async function handleSaveEntry() {
+                if (isSavingEntry) return;
                 if (!deviceOwner) {
                     showToast("Tap your name in My Phone above first", "☝️");
                     return;
