@@ -508,8 +508,8 @@
            ============================================================================ */
         .entry-mode-tabs {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
             background: var(--bg-subtle);
             border: 1.5px solid var(--border-color);
             padding: 4px;
@@ -520,10 +520,11 @@
         .entry-mode-btn {
             border: none;
             background: transparent;
-            padding: 10px 8px;
+            padding: 9px 4px;
             border-radius: 10px;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 800;
+            line-height: 1.25;
             color: var(--text-secondary);
             cursor: pointer;
             transition: all 0.15s ease;
@@ -539,6 +540,12 @@
             background: var(--emerald);
             color: #ffffff;
             box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+        }
+
+        .entry-mode-btn.active-credit {
+            background: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
         }
 
         .section-label {
@@ -1638,10 +1645,11 @@
                     <span id="device-owner-locked-badge" class="device-owner-locked-badge" style="display:none;">🔒 Locked</span>
                 </div>
 
-                <!-- Switch between Expense (-) and Opening Balance / Salary (+) -->
+                <!-- Switch between Expense (-), Opening Balance / Salary (+), and Credited by Omuuu (+) -->
                 <div class="entry-mode-tabs" role="tablist">
                     <button type="button" id="mode-tab-expense" class="entry-mode-btn active-expense">➖ Add Expense</button>
-                    <button type="button" id="mode-tab-balance" class="entry-mode-btn">💰 Opening Balance / Salary</button>
+                    <button type="button" id="mode-tab-balance" class="entry-mode-btn">💰 Opening Bal / Salary</button>
+                    <button type="button" id="mode-tab-credit" class="entry-mode-btn">💸 From Omuuu (+)</button>
                 </div>
 
                 <!-- Paid By / Account Holder Toggle -->
@@ -2205,6 +2213,7 @@
                 entryType = mode;
                 const expBtn = document.getElementById("mode-tab-expense");
                 const balBtn = document.getElementById("mode-tab-balance");
+                const credBtn = document.getElementById("mode-tab-credit");
                 const expOnly = document.getElementById("expense-only-fields");
                 const amountCard = document.getElementById("amount-box-card");
                 const amountTitle = document.getElementById("amount-box-title");
@@ -2213,8 +2222,11 @@
                 const noteInput = document.getElementById("input-note");
                 const saveBtn = document.getElementById("btn-save-expense");
 
+                expBtn.className = "entry-mode-btn";
+                balBtn.className = "entry-mode-btn";
+                if (credBtn) credBtn.className = "entry-mode-btn";
+
                 if (mode === "balance") {
-                    expBtn.className = "entry-mode-btn";
                     balBtn.className = "entry-mode-btn active-balance";
                     expOnly.style.display = "none";
                     amountCard.classList.add("balance-mode");
@@ -2227,9 +2239,21 @@
 
                     selectedPerson = deviceOwner || "Omuuu";
                     renderPersonSelector();
+                } else if (mode === "credit") {
+                    if (credBtn) credBtn.className = "entry-mode-btn active-credit";
+                    expOnly.style.display = "none";
+                    amountCard.classList.add("balance-mode");
+                    amountTitle.textContent = "Amount Credited by Omuuu (₹)";
+                    personTitle.textContent = "Credited To";
+                    noteLabel.textContent = "Note (Optional)";
+                    noteInput.placeholder = "e.g., Credited by Omuuu";
+                    saveBtn.textContent = "💸 Add to Opening Balance";
+                    saveBtn.classList.add("balance-save");
+
+                    selectedPerson = deviceOwner || "Sushma";
+                    renderPersonSelector();
                 } else {
                     expBtn.className = "entry-mode-btn active-expense";
-                    balBtn.className = "entry-mode-btn";
                     expOnly.style.display = "block";
                     amountCard.classList.remove("balance-mode");
                     amountTitle.textContent = "Enter Expense Amount";
@@ -2961,14 +2985,15 @@
                     return;
                 }
 
-                const isBalance = entryType === "balance";
+                const isCredit = entryType === "credit";
+                const isBalance = entryType === "balance" || isCredit;
                 const newEntry = {
                     id: (isBalance ? "bal_" : "tx_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                     person: selectedPerson,
                     amount: Math.round(amountVal * 100) / 100,
                     category: isBalance ? OPENING_BALANCE_CAT : selectedCategory,
-                    app: isBalance ? "Salary Credit" : selectedApp,
-                    note: noteInput.value.trim() || (isBalance ? "Salary / Opening Balance" : ""),
+                    app: isCredit ? "From Omuuu" : (isBalance ? "Salary Credit" : selectedApp),
+                    note: noteInput.value.trim() || (isCredit ? "Credited by Omuuu" : (isBalance ? "Salary / Opening Balance" : "")),
                     date: dateInput.value || getTodayISO(),
                     isSample: false
                 };
@@ -3156,6 +3181,8 @@
 
                 document.getElementById("mode-tab-expense").addEventListener("click", () => setEntryMode("expense"));
                 document.getElementById("mode-tab-balance").addEventListener("click", () => setEntryMode("balance"));
+                const modeTabCredit = document.getElementById("mode-tab-credit");
+                if (modeTabCredit) modeTabCredit.addEventListener("click", () => setEntryMode("credit"));
 
                 document.querySelectorAll(".person-pill").forEach(btn => {
                     btn.addEventListener("click", () => {
