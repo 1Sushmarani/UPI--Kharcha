@@ -1567,6 +1567,31 @@
             transform: scale(0.95);
         }
 
+        .btn-mark-pending {
+            border: none;
+            background: #f59e0b;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.22);
+        }
+
+        .btn-mark-pending:active {
+            transform: scale(0.95);
+        }
+
+        .btn-mark-received:disabled,
+        .btn-mark-pending:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
         /* ============================================================================
            10. BOTTOM NAVIGATION BAR
            ============================================================================ */
@@ -2039,7 +2064,7 @@
                Paste your Web App URL from Apps Script (Deploy -> Manage deployments)
                starting with "https://script.google.com/macros/s/" and ending with "/exec"
                ============================================================================ */
-            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyAnRl5u_gBDpN0KDz7cZfDkaYI488-HoVlNF8t4R2ZCIBNhLbtijKnuGFUgFdQUKo/exec";
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyAnRl5u_gBDpN0KDz7cZfDkaYI488-HoVlNF8t4R2ZCIBNhLbtijKnuGFUgFdQUKo/exe";
 
             /* ============================================================================
                1. CONFIGURATION & MASTER DATA
@@ -3212,12 +3237,18 @@
                         </div>
                         <div class="tx-right" style="flex-direction:column; align-items:flex-end; gap:5px;">
                             <span class="tx-amount ${isPending ? "" : "credit"}">${formatINR(tx.amount)}</span>
-                            ${isPending ? `<button type="button" class="btn-mark-received" data-rec-id="${escapeHTML(tx.id)}">✅ Received</button>` : ""}
+                            ${isPending
+                                ? `<button type="button" class="btn-mark-received" data-rec-id="${escapeHTML(tx.id)}">✅ Received</button>`
+                                : `<button type="button" class="btn-mark-pending" data-undo-id="${escapeHTML(tx.id)}">↩️ Undo</button>`}
                         </div>
                     `;
                     const recBtn = card.querySelector(".btn-mark-received");
                     if (recBtn) {
-                        recBtn.addEventListener("click", () => handleMarkLentReceived(tx));
+                        recBtn.addEventListener("click", () => handleMarkLentReceived(tx, recBtn));
+                    }
+                    const undoBtn = card.querySelector(".btn-mark-pending");
+                    if (undoBtn) {
+                        undoBtn.addEventListener("click", () => handleMarkLentPending(tx, undoBtn));
                     }
                     listEl.appendChild(card);
                 });
@@ -3283,26 +3314,65 @@
                 }
             }
 
-            async function handleMarkLentReceived(tx) {
+            async function handleMarkLentReceived(tx, btnEl) {
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = "⏳ Updating...";
+                }
                 tx.category = LENT_RECEIVED_CAT;
                 saveEntriesToStorage();
                 renderLentView();
                 showToast(`Marked ${formatINR(tx.amount)} as Received!`, "✅");
 
                 if (isSyncEnabled()) {
-                    await pushActionToSheet({ action: "delete", id: String(tx.id) });
-                    await pushActionToSheet({
-                        action: "add",
-                        entry: {
-                            id: tx.id,
-                            date: tx.date,
-                            person: tx.person,
-                            amount: tx.amount,
-                            category: LENT_RECEIVED_CAT,
-                            mode: tx.app,
-                            note: tx.note
-                        }
-                    });
+                    try {
+                        await pushActionToSheet({ action: "delete", id: String(tx.id) });
+                        await pushActionToSheet({
+                            action: "add",
+                            entry: {
+                                id: tx.id,
+                                date: tx.date,
+                                person: tx.person,
+                                amount: tx.amount,
+                                category: LENT_RECEIVED_CAT,
+                                mode: tx.app,
+                                note: tx.note
+                            }
+                        });
+                    } finally {
+                        if (btnEl) btnEl.disabled = false;
+                    }
+                }
+            }
+
+            async function handleMarkLentPending(tx, btnEl) {
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = "⏳ Updating...";
+                }
+                tx.category = LENT_PENDING_CAT;
+                saveEntriesToStorage();
+                renderLentView();
+                showToast(`Moved ${formatINR(tx.amount)} back to Pending!`, "↩️");
+
+                if (isSyncEnabled()) {
+                    try {
+                        await pushActionToSheet({ action: "delete", id: String(tx.id) });
+                        await pushActionToSheet({
+                            action: "add",
+                            entry: {
+                                id: tx.id,
+                                date: tx.date,
+                                person: tx.person,
+                                amount: tx.amount,
+                                category: LENT_PENDING_CAT,
+                                mode: tx.app,
+                                note: tx.note
+                            }
+                        });
+                    } finally {
+                        if (btnEl) btnEl.disabled = false;
+                    }
                 }
             }
 
