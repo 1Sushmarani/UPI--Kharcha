@@ -1499,6 +1499,75 @@
         }
 
         /* ============================================================================
+           9B. VIEW 5: PENDING / LENT TAB (Separate Tracker for Both Sushma & Omuuu)
+           ============================================================================ */
+        .lent-card {
+            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.22);
+            margin-bottom: 14px;
+        }
+
+        .lent-card-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            opacity: 0.92;
+        }
+
+        .lent-card-total {
+            font-size: 30px;
+            font-weight: 800;
+            margin-top: 3px;
+            letter-spacing: -0.02em;
+        }
+
+        .lent-form-box {
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .lent-status-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        .lent-status-badge.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .lent-status-badge.received {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .btn-mark-received {
+            border: none;
+            background: #059669;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+        }
+
+        .btn-mark-received:active {
+            transform: scale(0.95);
+        }
+
+        /* ============================================================================
            10. BOTTOM NAVIGATION BAR
            ============================================================================ */
         .bottom-nav {
@@ -1860,6 +1929,82 @@
                 <div id="savings-history-list" class="history-list"></div>
             </section>
 
+            <!-- 5. PENDING / LENT VIEW (Editable by BOTH Sushma & Omuuu; Excluded from Expense Totals) -->
+            <section id="view-lent" class="tab-view">
+                <div class="lent-card">
+                    <div class="lent-card-label">🤝 Total Pending to Receive</div>
+                    <div id="lent-pending-total" class="lent-card-total">₹0</div>
+                    <div class="savings-breakdown">
+                        <div class="savings-mini-box">
+                            <span>⏳ Still Pending</span>
+                            <strong id="lent-pending-count">0 entries</strong>
+                        </div>
+                        <div class="savings-mini-box">
+                            <span>✅ Received Back</span>
+                            <strong id="lent-received-total">₹0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Lent / Pending Entry Form (Both Sushma & Omuuu can edit) -->
+                <div class="lent-form-box">
+                    <div class="section-label" style="color: #1e40af; margin-bottom: 10px;">
+                        <span>Add Amount Given to Someone</span>
+                        <span style="text-transform:none; font-size:11px; color:#2563eb;">Separate from expenses</span>
+                    </div>
+
+                    <div class="person-toggle-grid" style="margin-bottom: 12px;">
+                        <button type="button" class="person-pill lent-who-btn selected-sushma" data-lentwho="Sushma">
+                            <span>👩</span><span>Sushma</span>
+                        </button>
+                        <button type="button" class="person-pill lent-who-btn" data-lentwho="Omuuu">
+                            <span>👨</span><span>Omuuu</span>
+                        </button>
+                    </div>
+
+                    <div class="amount-box" style="margin-bottom: 12px; border-color: #93c5fd; background: #ffffff;">
+                        <div class="section-label" style="justify-content:center; margin-bottom:2px; color:#1e40af;">Amount Given (₹)</div>
+                        <div class="amount-input-row">
+                            <span class="currency-symbol" style="color:#2563eb;">₹</span>
+                            <input type="number" id="input-lent-amount" class="amount-input" inputmode="decimal" step="any" placeholder="0" />
+                        </div>
+                    </div>
+
+                    <div class="meta-row" style="margin-bottom: 12px;">
+                        <div class="field-group">
+                            <label for="input-lent-to">Given To (Name / Note)</label>
+                            <input type="text" id="input-lent-to" class="text-input" placeholder="e.g., Ravi, Friend, Brother" maxlength="40" />
+                        </div>
+                        <div class="field-group">
+                            <label for="input-lent-date">Date</label>
+                            <input type="date" id="input-lent-date" class="text-input" />
+                        </div>
+                    </div>
+
+                    <div class="field-group" style="margin-bottom: 12px;">
+                        <label for="input-lent-mode">Payment Mode</label>
+                        <select id="input-lent-mode" class="text-input" style="font-weight:700;">
+                            <option value="PhonePe">PhonePe</option>
+                            <option value="GPay">GPay</option>
+                            <option value="Net Cash">Net Cash</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="Credit Card">Credit Card</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btn-save-lent" class="btn-save" style="background:#2563eb; box-shadow:0 4px 12px rgba(37,99,235,0.24);">🤝 Save Pending Entry</button>
+                </div>
+
+                <!-- Status Filter Bar -->
+                <div class="history-cat-bar" style="margin-bottom: 10px;">
+                    <button type="button" class="hist-cat-pill lent-status-filter active" data-lstatus="all">All</button>
+                    <button type="button" class="hist-cat-pill lent-status-filter" data-lstatus="pending">⏳ Pending</button>
+                    <button type="button" class="hist-cat-pill lent-status-filter" data-lstatus="received">✅ Received</button>
+                </div>
+
+                <div id="lent-list" class="history-list"></div>
+            </section>
+
         </main>
 
         <!-- ======================================================================
@@ -1877,6 +2022,10 @@
             <button type="button" class="nav-tab" data-tab="history">
                 <div class="nav-tab-icon">📜</div>
                 <span class="nav-tab-label">History</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="lent">
+                <div class="nav-tab-icon">🤝</div>
+                <span class="nav-tab-label">Pending</span>
             </button>
         </nav>
     </div>
@@ -1900,6 +2049,8 @@
             const DEVICE_OWNER_KEY = "upi_kharcha_device_locked_owner_v2";
             const OPENING_BALANCE_CAT = "Opening Balance";
             const SAVINGS_CAT = "Savings";
+            const LENT_PENDING_CAT = "Lent Pending";
+            const LENT_RECEIVED_CAT = "Lent Received";
 
             const PAYMENT_APPS = [
                 { id: "PhonePe", label: "PhonePe", dotColor: "#7c3aed" },
@@ -1941,6 +2092,8 @@
             let historyDateFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
             let toastTimer = null;
             let isSavingEntry = false;
+            let selectedLentPerson = deviceOwner || "Omuuu";
+            let lentStatusFilter = "all";
 
             function isSyncEnabled() {
                 return SCRIPT_URL && SCRIPT_URL.startsWith("https://script.google.com/macros/s/");
@@ -1959,6 +2112,32 @@
 
             function isSavingsRow(item) {
                 return String(item.category || "").toLowerCase() === SAVINGS_CAT.toLowerCase();
+            }
+
+            function isLentRow(item) {
+                const c = String(item.category || "").toLowerCase();
+                return c === LENT_PENDING_CAT.toLowerCase() || c === LENT_RECEIVED_CAT.toLowerCase();
+            }
+
+            function isLentPendingRow(item) {
+                return String(item.category || "").toLowerCase() === LENT_PENDING_CAT.toLowerCase();
+            }
+
+            function applyMaxDateToday() {
+                const today = getTodayISO();
+                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.setAttribute("max", today);
+                        if (el.value && el.value > today) el.value = today;
+                    }
+                });
+            }
+
+            function clampToToday(dateVal) {
+                const today = getTodayISO();
+                if (!dateVal) return today;
+                return dateVal > today ? today : dateVal;
             }
 
             function isNetCashRow(item) {
@@ -2408,12 +2587,12 @@
 
                 // Total spent across all modes (including Net Cash)
                 const spentTotal = filteredList
-                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx))
+                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isLentRow(tx))
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 // Only ONLINE payments deduct from Opening Balance (Net Cash is NOT deducted for both Sushma & Omuuu)
                 const onlineSpentTotal = filteredList
-                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isNetCashRow(tx))
+                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isLentRow(tx) && !isNetCashRow(tx))
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 const remaining = openingTotal - onlineSpentTotal;
@@ -2560,7 +2739,7 @@
                     return cat.includes("emi") || note.includes("emi");
                 };
                 const omuuuSpent = periodList
-                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isEmiEntry(tx) && (tx.person || "Sushma") === "Omuuu")
+                    .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isLentRow(tx) && !isEmiEntry(tx) && (tx.person || "Sushma") === "Omuuu")
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 const OMU_AFTER_EMI = 41000; // ₹94k salary - ₹53k EMI
@@ -2589,7 +2768,7 @@
 
             function renderCategoriesView() {
                 const filtered = getFilteredEntries();
-                const periodExpenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx));
+                const periodExpenseEntries = filtered.filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isLentRow(tx));
                 const periodTotalSpent = periodExpenseEntries.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
                 // Update Monthly Budget Red Alert using the full month/period spend
@@ -2766,7 +2945,7 @@
 
                 // Pull from ALL entries (respecting personFilter only, NOT restricted to top month period)
                 // so every older date and entry is always visible in the History dropdown
-                let baseList = entries.filter(tx => !isSavingsRow(tx));
+                let baseList = entries.filter(tx => !isSavingsRow(tx) && !isLentRow(tx));
                 if (personFilter !== "All") {
                     baseList = baseList.filter(tx => (tx.person || "Sushma") === personFilter);
                 }
@@ -2925,7 +3104,7 @@
                     category: SAVINGS_CAT,
                     app: selectedSavingsMode,
                     note: noteInput.value.trim() || `${selectedSavingsMode} Savings`,
-                    date: dateInput.value || getTodayISO(),
+                    date: clampToToday(dateInput.value),
                     isSample: false
                 };
 
@@ -2967,12 +3146,173 @@
                 }
             }
 
+            function renderLentPersonSelector() {
+                document.querySelectorAll(".lent-who-btn").forEach(btn => {
+                    const who = btn.dataset.lentwho;
+                    btn.classList.remove("selected-sushma", "selected-omuuu");
+                    if (who === selectedLentPerson) {
+                        btn.classList.add(who === "Sushma" ? "selected-sushma" : "selected-omuuu");
+                    }
+                });
+            }
+
+            function renderLentView() {
+                renderLentPersonSelector();
+                let allLent = entries.filter(isLentRow);
+                if (personFilter !== "All") {
+                    allLent = allLent.filter(tx => (tx.person || "Omuuu") === personFilter);
+                }
+
+                const pendingRows = allLent.filter(isLentPendingRow);
+                const receivedRows = allLent.filter(tx => !isLentPendingRow(tx));
+                const pendingSum = pendingRows.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+                const receivedSum = receivedRows.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+
+                const pTotEl = document.getElementById("lent-pending-total");
+                const pCntEl = document.getElementById("lent-pending-count");
+                const rTotEl = document.getElementById("lent-received-total");
+                if (pTotEl) pTotEl.textContent = formatINR(pendingSum);
+                if (pCntEl) pCntEl.textContent = `${pendingRows.length} ${pendingRows.length === 1 ? "entry" : "entries"}`;
+                if (rTotEl) rTotEl.textContent = formatINR(receivedSum);
+
+                let list = allLent;
+                if (lentStatusFilter === "pending") list = pendingRows;
+                if (lentStatusFilter === "received") list = receivedRows;
+                list.sort((a, b) => normalizeDateStr(b.date).localeCompare(normalizeDateStr(a.date)));
+
+                const listEl = document.getElementById("lent-list");
+                if (!listEl) return;
+                listEl.innerHTML = "";
+
+                if (list.length === 0) {
+                    listEl.innerHTML = `<div class="empty-state">No pending / lent entries yet.</div>`;
+                    return;
+                }
+
+                list.forEach(tx => {
+                    const isPending = isLentPendingRow(tx);
+                    const who = tx.person || "Omuuu";
+                    const personBadgeClass = who === "Omuuu" ? "person-badge-omuuu" : "person-badge-sushma";
+                    const title = tx.note && tx.note.trim() ? tx.note.trim() : "Given to someone";
+
+                    const card = document.createElement("div");
+                    card.className = "tx-card" + (isPending ? "" : " balance-card");
+                    card.innerHTML = `
+                        <div class="tx-left">
+                            <div class="cat-icon-circle" style="background:${isPending ? "#fef3c7" : "#dcfce7"}; color:${isPending ? "#b45309" : "#15803d"}; flex-shrink:0;">${isPending ? "⏳" : "✅"}</div>
+                            <div class="tx-details">
+                                <div class="tx-title">${escapeHTML(title)}</div>
+                                <div class="tx-sub">
+                                    <span class="${personBadgeClass}">${escapeHTML(who)}</span>
+                                    <span class="lent-status-badge ${isPending ? "pending" : "received"}">${isPending ? "Pending" : "Received"}</span>
+                                    <span class="mode-badge">${escapeHTML(tx.app || "PhonePe")}</span>
+                                    <span>${formatReadableDate(tx.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-right" style="flex-direction:column; align-items:flex-end; gap:5px;">
+                            <span class="tx-amount ${isPending ? "" : "credit"}">${formatINR(tx.amount)}</span>
+                            ${isPending ? `<button type="button" class="btn-mark-received" data-rec-id="${escapeHTML(tx.id)}">✅ Received</button>` : ""}
+                        </div>
+                    `;
+                    const recBtn = card.querySelector(".btn-mark-received");
+                    if (recBtn) {
+                        recBtn.addEventListener("click", () => handleMarkLentReceived(tx));
+                    }
+                    listEl.appendChild(card);
+                });
+            }
+
+            async function handleSaveLent() {
+                if (isSavingEntry) return;
+                const amtInput = document.getElementById("input-lent-amount");
+                const toInput = document.getElementById("input-lent-to");
+                const dateInput = document.getElementById("input-lent-date");
+                const modeSel = document.getElementById("input-lent-mode");
+
+                const amountVal = parseFloat(amtInput.value);
+                if (!amountVal || amountVal <= 0) {
+                    showToast("Please enter a valid ₹ amount", "⚠️");
+                    amtInput.focus();
+                    return;
+                }
+
+                const chosenDate = clampToToday(dateInput.value);
+                if (dateInput.value > getTodayISO()) {
+                    dateInput.value = chosenDate;
+                    showToast("Future dates disabled — set to today", "📅");
+                }
+
+                const newEntry = {
+                    id: "lent_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    person: selectedLentPerson,
+                    amount: Math.round(amountVal * 100) / 100,
+                    category: LENT_PENDING_CAT,
+                    app: modeSel ? modeSel.value : "PhonePe",
+                    note: toInput.value.trim() || "Given to someone",
+                    date: chosenDate,
+                    isSample: false
+                };
+
+                entries.unshift(newEntry);
+                saveEntriesToStorage();
+                amtInput.value = "";
+                toInput.value = "";
+                renderLentView();
+                showToast(`Saved ${formatINR(newEntry.amount)} pending (${newEntry.person})`, "🤝");
+
+                isSavingEntry = true;
+                const btn = document.getElementById("btn-save-lent");
+                if (btn) { btn.disabled = true; btn.textContent = "⏳ Saving..."; }
+                try {
+                    await pushActionToSheet({
+                        action: "add",
+                        entry: {
+                            id: newEntry.id,
+                            date: newEntry.date,
+                            person: newEntry.person,
+                            amount: newEntry.amount,
+                            category: newEntry.category,
+                            mode: newEntry.app,
+                            note: newEntry.note
+                        }
+                    });
+                } finally {
+                    isSavingEntry = false;
+                    if (btn) { btn.disabled = false; btn.textContent = "🤝 Save Pending Entry"; }
+                }
+            }
+
+            async function handleMarkLentReceived(tx) {
+                tx.category = LENT_RECEIVED_CAT;
+                saveEntriesToStorage();
+                renderLentView();
+                showToast(`Marked ${formatINR(tx.amount)} as Received!`, "✅");
+
+                if (isSyncEnabled()) {
+                    await pushActionToSheet({ action: "delete", id: String(tx.id) });
+                    await pushActionToSheet({
+                        action: "add",
+                        entry: {
+                            id: tx.id,
+                            date: tx.date,
+                            person: tx.person,
+                            amount: tx.amount,
+                            category: LENT_RECEIVED_CAT,
+                            mode: tx.app,
+                            note: tx.note
+                        }
+                    });
+                }
+            }
+
             function refreshAllViews() {
                 populateMonthDropdown();
                 updateTopTotals();
                 if (activeTab === "categories") renderCategoriesView();
                 if (activeTab === "history") renderHistoryView();
                 if (activeTab === "savings") renderSavingsView();
+                if (activeTab === "lent") renderLentView();
             }
 
             /* ============================================================================
@@ -3022,7 +3362,7 @@
                     category: isBalance ? OPENING_BALANCE_CAT : selectedCategory,
                     app: isCredit ? "From Omuuu" : (isBalance ? "Salary Credit" : selectedApp),
                     note: noteInput.value.trim() || (isCredit ? "Credited by Omuuu" : (isBalance ? "Salary / Opening Balance" : "")),
-                    date: dateInput.value || getTodayISO(),
+                    date: clampToToday(dateInput.value),
                     isSample: false
                 };
 
@@ -3187,6 +3527,9 @@
 
                 document.getElementById("input-date").value = getTodayISO();
                 const savDateEl = document.getElementById("input-savings-date");
+                const lentDateEl = document.getElementById("input-lent-date");
+                if (lentDateEl) lentDateEl.value = getTodayISO();
+                applyMaxDateToday();
                 if (savDateEl) savDateEl.value = getTodayISO();
 
                 updateDeviceOwnerUI();
@@ -3265,6 +3608,23 @@
                     });
                 }
 
+                document.querySelectorAll(".lent-who-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        selectedLentPerson = btn.dataset.lentwho;
+                        renderLentPersonSelector();
+                    });
+                });
+                document.querySelectorAll(".lent-status-filter").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        lentStatusFilter = btn.dataset.lstatus;
+                        document.querySelectorAll(".lent-status-filter").forEach(b => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        renderLentView();
+                    });
+                });
+                const saveLentBtn = document.getElementById("btn-save-lent");
+                if (saveLentBtn) saveLentBtn.addEventListener("click", handleSaveLent);
+
                 const saveSavingsBtn = document.getElementById("btn-save-savings");
                 if (saveSavingsBtn) saveSavingsBtn.addEventListener("click", handleSaveSavings);
 
@@ -3294,13 +3654,13 @@
                     catDatePicker.value = getTodayISO();
                     catDatePicker.addEventListener("change", e => {
                         if (!e.target.value) return;
-                        categoryDateFilter = e.target.value;
+                        categoryDateFilter = clampToToday(e.target.value); e.target.value = categoryDateFilter;
                         renderCategoriesView();
                     });
                 }
                 if (catDateSel) {
                     catDateSel.addEventListener("change", e => {
-                        categoryDateFilter = e.target.value;
+                        categoryDateFilter = clampToToday(e.target.value); e.target.value = categoryDateFilter;
                         if (catDatePicker && categoryDateFilter !== "all-dates") {
                             catDatePicker.value = categoryDateFilter;
                         }
@@ -3314,13 +3674,13 @@
                     histDatePicker.value = getTodayISO();
                     histDatePicker.addEventListener("change", e => {
                         if (!e.target.value) return;
-                        historyDateFilter = e.target.value;
+                        historyDateFilter = clampToToday(e.target.value); e.target.value = historyDateFilter;
                         renderHistoryView();
                     });
                 }
                 if (histDateSel) {
                     histDateSel.addEventListener("change", e => {
-                        historyDateFilter = e.target.value;
+                        historyDateFilter = clampToToday(e.target.value); e.target.value = historyDateFilter;
                         if (histDatePicker && historyDateFilter !== "all-dates") {
                             histDatePicker.value = historyDateFilter;
                         }
