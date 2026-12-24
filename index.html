@@ -2447,6 +2447,7 @@
                starting with "https://script.google.com/macros/s/" and ending with "/exec"
                ============================================================================ */
             const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyAnRl5u_gBDpN0KDz7cZfDkaYI488-HoVlNF8t4R2ZCIBNhLbtijKnuGFUgFdQUKo/exe";
+            const SECRET_KEY = "sushma_omuuu_2026_upi"; // Must match SECRET_KEY in Code.gs
 
             /* ============================================================================
                1. CONFIGURATION & MASTER DATA
@@ -2681,7 +2682,7 @@
                 setSyncTag(true, "⏳ Syncing...");
 
                 try {
-                    const syncUrl = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+                    const syncUrl = SCRIPT_URL + (SCRIPT_URL.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(SECRET_KEY) + "&t=" + Date.now();
                     const response = await fetch(syncUrl, { method: "GET", redirect: "follow", cache: "no-store" });
                     const payload = await response.json();
                     if (payload && payload.status === "ok" && Array.isArray(payload.entries)) {
@@ -2725,7 +2726,7 @@
                         method: "POST",
                         redirect: "follow",
                         headers: { "Content-Type": "text/plain;charset=utf-8" },
-                        body: JSON.stringify(actionPayload)
+                        body: JSON.stringify({ ...actionPayload, key: SECRET_KEY })
                     });
                     await syncFromGoogleSheet(false);
                 } catch (err) {
