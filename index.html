@@ -1777,6 +1777,107 @@
         }
 
         /* ============================================================================
+           9D. EDIT ENTRY BUTTON & MODAL (Home Page + History)
+           ============================================================================ */
+        .btn-edit-entry {
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px 9px;
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+
+        .btn-edit-entry:active {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            transform: scale(0.95);
+        }
+
+        .recent-home-wrap {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .edit-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 180;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .edit-modal-overlay.open {
+            display: flex;
+        }
+
+        .edit-modal {
+            width: 100%;
+            max-width: 390px;
+            background: #ffffff;
+            color: var(--text-primary);
+            border-radius: 20px;
+            padding: 18px 16px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .edit-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .edit-modal-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .edit-modal-close {
+            border: none;
+            background: #f1f5f9;
+            color: #475569;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .edit-modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .btn-cancel-edit {
+            border: 1.5px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 800;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        /* ============================================================================
            10. BOTTOM NAVIGATION BAR
            ============================================================================ */
         .bottom-nav {
@@ -1985,6 +2086,15 @@
                 </div>
 
                 <button type="button" id="btn-save-expense" class="btn-save">✓ Save & Sync Expense</button>
+
+                <!-- Recent Entries Today (Quick Edit right from Home Page) -->
+                <div class="recent-home-wrap">
+                    <div class="section-label">
+                        <span>Today's Entries (Quick Edit)</span>
+                        <span style="font-size: 11px; text-transform: none; color: var(--text-muted);">Tap ✏️ Edit to fix</span>
+                    </div>
+                    <div id="home-recent-list" class="history-list"></div>
+                </div>
             </section>
 
             <!-- 2. CATEGORIES VIEW -->
@@ -2239,6 +2349,67 @@
         </nav>
     </div>
 
+    <!-- Edit Entry Modal (Available from Home Page & History) -->
+    <div id="edit-entry-overlay" class="edit-modal-overlay" role="dialog" aria-modal="true" aria-label="Edit Entry">
+        <div class="edit-modal">
+            <div class="edit-modal-header">
+                <div class="edit-modal-title">✏️ Edit Entry</div>
+                <button type="button" id="edit-modal-close" class="edit-modal-close" aria-label="Close">×</button>
+            </div>
+
+            <div class="field-group" style="margin-bottom: 10px;">
+                <label for="edit-amount">Amount (₹)</label>
+                <input type="number" id="edit-amount" class="text-input" inputmode="decimal" step="any" placeholder="0" style="font-size:16px; font-weight:800;" />
+            </div>
+
+            <div class="meta-row" style="margin-bottom: 10px; grid-template-columns: 1fr 1fr;">
+                <div class="field-group">
+                    <label for="edit-category">Category</label>
+                    <select id="edit-category" class="text-input" style="font-weight:700;">
+                        <option value="Groceries">Groceries</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Food">Food</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Medical">Medical</option>
+                        <option value="Recharge">Recharge</option>
+                        <option value="Cloth Wash">Cloth Wash</option>
+                        <option value="Others">Others</option>
+                        <option value="Opening Balance">Opening Balance</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label for="edit-mode">Payment Mode</label>
+                    <select id="edit-mode" class="text-input" style="font-weight:700;">
+                        <option value="PhonePe">PhonePe</option>
+                        <option value="Net Cash">Net Cash</option>
+                        <option value="GPay">GPay</option>
+                        <option value="Debit Card">Debit Card</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Salary Credit">Salary Credit</option>
+                        <option value="From Omuuu">From Omuuu</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="meta-row" style="margin-bottom: 10px;">
+                <div class="field-group">
+                    <label for="edit-note">Merchant / Note</label>
+                    <input type="text" id="edit-note" class="text-input" maxlength="40" placeholder="Optional note" />
+                </div>
+                <div class="field-group">
+                    <label for="edit-date">Date</label>
+                    <input type="date" id="edit-date" class="text-input" />
+                </div>
+            </div>
+
+            <div class="edit-modal-actions">
+                <button type="button" id="edit-btn-cancel" class="btn-cancel-edit">Cancel</button>
+                <button type="button" id="edit-btn-save" class="btn-save" style="padding:12px; font-size:14px;">✓ Save Changes</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom In-App Calendar Modal (Future Dates Disabled Everywhere) -->
     <div id="custom-cal-overlay" class="cal-modal-overlay" role="dialog" aria-modal="true" aria-label="Select Date">
         <div class="cal-modal">
@@ -2361,7 +2532,7 @@
 
             function applyMaxDateToday() {
                 const today = getTodayISO();
-                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker"].forEach(id => {
+                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker", "edit-date"].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) {
                         el.setAttribute("max", today);
@@ -3241,8 +3412,14 @@
                         </div>
                         <div class="tx-right">
                             <span class="tx-amount ${isCredit ? "credit" : ""}">${isCredit ? "+" : ""}${formatINR(tx.amount)}</span>
+                            <button type="button" class="btn-edit-entry" data-edit-id="${escapeHTML(tx.id)}">✏️ Edit</button>
                         </div>
                     `;
+
+                    const editBtn = card.querySelector(".btn-edit-entry");
+                    if (editBtn) {
+                        editBtn.addEventListener("click", () => openEditModal(tx));
+                    }
 
                     container.appendChild(card);
                 });
@@ -3587,12 +3764,147 @@
                 }
             }
 
+            let editingEntry = null;
+
+            function renderHomeRecentEntries() {
+                const container = document.getElementById("home-recent-list");
+                if (!container) return;
+                container.innerHTML = "";
+
+                const today = getTodayISO();
+                let list = entries.filter(tx => !isSavingsRow(tx) && !isLentRow(tx) && normalizeDateStr(tx.date) === today);
+                if (personFilter !== "All") {
+                    list = list.filter(tx => (tx.person || "Sushma") === personFilter);
+                }
+
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="empty-state" style="padding:18px 10px; font-size:12px;">No entries added today yet.</div>`;
+                    return;
+                }
+
+                list.slice(0, 6).forEach(tx => {
+                    const isCredit = isOpeningBalanceRow(tx);
+                    const catMeta = getCategoryMeta(tx.category);
+                    const displayTitle = tx.note && tx.note.trim() ? tx.note.trim() : catMeta.label;
+                    const who = tx.person || "Sushma";
+                    const personBadgeClass = who === "Omuuu" ? "person-badge-omuuu" : "person-badge-sushma";
+
+                    const card = document.createElement("div");
+                    card.className = "tx-card" + (isCredit ? " balance-card" : "");
+                    card.innerHTML = `
+                        <div class="tx-left">
+                            <div class="cat-icon-circle" style="background:${catMeta.bg}; color:${catMeta.color}; flex-shrink:0;">${catMeta.icon}</div>
+                            <div class="tx-details">
+                                <div class="tx-title">${escapeHTML(displayTitle)}</div>
+                                <div class="tx-sub">
+                                    <span class="${personBadgeClass}">${escapeHTML(who)}</span>
+                                    <span class="mode-badge">${escapeHTML(isCredit ? "Opening Bal" : tx.app)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-right">
+                            <span class="tx-amount ${isCredit ? "credit" : ""}">${isCredit ? "+" : ""}${formatINR(tx.amount)}</span>
+                            <button type="button" class="btn-edit-entry" data-edit-id="${escapeHTML(tx.id)}">✏️ Edit</button>
+                        </div>
+                    `;
+                    const editBtn = card.querySelector(".btn-edit-entry");
+                    if (editBtn) {
+                        editBtn.addEventListener("click", () => openEditModal(tx));
+                    }
+                    container.appendChild(card);
+                });
+            }
+
+            function openEditModal(tx) {
+                editingEntry = tx;
+                const overlay = document.getElementById("edit-entry-overlay");
+                if (!overlay) return;
+
+                document.getElementById("edit-amount").value = Number(tx.amount) || "";
+                document.getElementById("edit-category").value = tx.category || "Others";
+                document.getElementById("edit-mode").value = tx.app || "PhonePe";
+                document.getElementById("edit-note").value = tx.note || "";
+                const dateEl = document.getElementById("edit-date");
+                dateEl.value = clampToToday(normalizeDateStr(tx.date));
+                overlay.classList.add("open");
+            }
+
+            function closeEditModal() {
+                const overlay = document.getElementById("edit-entry-overlay");
+                if (overlay) overlay.classList.remove("open");
+                editingEntry = null;
+            }
+
+            async function handleSaveEdit() {
+                if (!editingEntry) return;
+                const amtEl = document.getElementById("edit-amount");
+                const newAmt = parseFloat(amtEl.value);
+                if (!newAmt || newAmt <= 0) {
+                    showToast("Please enter a valid ₹ amount", "⚠️");
+                    amtEl.focus();
+                    return;
+                }
+
+                const newCat = document.getElementById("edit-category").value;
+                const newMode = document.getElementById("edit-mode").value;
+                const newNote = document.getElementById("edit-note").value.trim();
+                const newDate = clampToToday(document.getElementById("edit-date").value);
+
+                const saveBtn = document.getElementById("edit-btn-save");
+                if (saveBtn) {
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = "⏳ Updating...";
+                }
+
+                const updated = {
+                    id: String(editingEntry.id),
+                    date: newDate,
+                    person: editingEntry.person || "Sushma",
+                    amount: Math.round(newAmt * 100) / 100,
+                    category: newCat,
+                    app: newMode,
+                    note: newNote,
+                    isSample: false
+                };
+
+                const idx = entries.findIndex(e => String(e.id) === String(editingEntry.id));
+                if (idx !== -1) entries[idx] = updated;
+                saveEntriesToStorage();
+                closeEditModal();
+                refreshAllViews();
+                showToast("Entry updated!", "✏️");
+
+                try {
+                    if (isSyncEnabled()) {
+                        await pushActionToSheet({ action: "delete", id: updated.id });
+                        await pushActionToSheet({
+                            action: "add",
+                            entry: {
+                                id: updated.id,
+                                date: updated.date,
+                                person: updated.person,
+                                amount: updated.amount,
+                                category: updated.category,
+                                mode: updated.app,
+                                note: updated.note
+                            }
+                        });
+                    }
+                } finally {
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = "✓ Save Changes";
+                    }
+                }
+            }
+
             function refreshAllViews() {
                 populateMonthDropdown();
                 updateTopTotals();
                 if (activeTab === "categories") renderCategoriesView();
                 if (activeTab === "history") renderHistoryView();
                 if (activeTab === "savings") renderSavingsView();
+                if (activeTab === "add") renderHomeRecentEntries();
                 if (activeTab === "lent") renderLentView();
             }
 
@@ -4101,7 +4413,7 @@
                 });
 
                 // Intercept native date picker click on ALL 5 calendar inputs
-                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker"].forEach(id => {
+                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker", "edit-date"].forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
                     el.setAttribute("readonly", "readonly");
@@ -4113,6 +4425,19 @@
                     el.addEventListener("click", intercept);
                     el.addEventListener("mousedown", intercept);
                 });
+
+                const editCloseBtn = document.getElementById("edit-modal-close");
+                const editCancelBtn = document.getElementById("edit-btn-cancel");
+                const editSaveBtn = document.getElementById("edit-btn-save");
+                const editOverlay = document.getElementById("edit-entry-overlay");
+                if (editCloseBtn) editCloseBtn.addEventListener("click", closeEditModal);
+                if (editCancelBtn) editCancelBtn.addEventListener("click", closeEditModal);
+                if (editSaveBtn) editSaveBtn.addEventListener("click", handleSaveEdit);
+                if (editOverlay) {
+                    editOverlay.addEventListener("click", e => {
+                        if (e.target === editOverlay) closeEditModal();
+                    });
+                }
 
                 syncFromGoogleSheet(false);
             }
