@@ -1551,19 +1551,21 @@
         }
 
         .btn-mark-received {
-            border: none;
-            background: #059669;
-            color: #ffffff;
+            border: 1.5px solid #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
             font-size: 11px;
             font-weight: 800;
-            padding: 6px 10px;
+            padding: 6px 11px;
             border-radius: 99px;
             cursor: pointer;
             white-space: nowrap;
-            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+            box-shadow: none;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .btn-mark-received:active {
+            background: #dbeafe;
             transform: scale(0.95);
         }
 
@@ -1590,6 +1592,188 @@
             cursor: not-allowed;
             box-shadow: none;
             transform: none;
+        }
+
+        /* ============================================================================
+           9C. CUSTOM IN-APP CALENDAR MODAL (Truly Disables Future Dates on Mobile)
+           ============================================================================ */
+        .cal-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .cal-modal-overlay.open {
+            display: flex;
+        }
+
+        .cal-modal {
+            width: 100%;
+            max-width: 340px;
+            background: #1e293b;
+            color: #f8fafc;
+            border-radius: 24px;
+            padding: 18px 16px 14px 16px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+            animation: calPop 0.16s ease-out;
+        }
+
+        @keyframes calPop {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .cal-modal-kicker {
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .cal-modal-selected {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-top: 2px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .cal-nav-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 12px 0 10px 0;
+        }
+
+        .cal-month-label {
+            font-size: 14px;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .cal-nav-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .cal-nav-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cal-nav-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+
+        .cal-days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .cal-day-btn {
+            aspect-ratio: 1 / 1;
+            border: none;
+            background: transparent;
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.12s ease;
+        }
+
+        .cal-day-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .cal-day-btn.is-today {
+            border: 1.5px solid #818cf8;
+        }
+
+        .cal-day-btn.is-selected {
+            background: #818cf8;
+            color: #0f172a;
+        }
+
+        .cal-day-btn.is-future,
+        .cal-day-btn:disabled {
+            color: #475569;
+            opacity: 0.35;
+            cursor: not-allowed;
+            pointer-events: none;
+            text-decoration: line-through;
+        }
+
+        .cal-day-empty {
+            aspect-ratio: 1 / 1;
+        }
+
+        .cal-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cal-footer-note {
+            font-size: 10px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .cal-footer-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .cal-action-btn {
+            border: none;
+            background: transparent;
+            color: #a5b4fc;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .cal-action-btn:active {
+            background: rgba(165, 180, 252, 0.14);
         }
 
         /* ============================================================================
@@ -2053,6 +2237,33 @@
                 <span class="nav-tab-label">Pending</span>
             </button>
         </nav>
+    </div>
+
+    <!-- Custom In-App Calendar Modal (Future Dates Disabled Everywhere) -->
+    <div id="custom-cal-overlay" class="cal-modal-overlay" role="dialog" aria-modal="true" aria-label="Select Date">
+        <div class="cal-modal">
+            <div class="cal-modal-kicker">Select date (Past &amp; Today only)</div>
+            <div id="cal-modal-selected" class="cal-modal-selected">24 Dec 2026</div>
+            <div class="cal-nav-row">
+                <div id="cal-month-label" class="cal-month-label">December 2026</div>
+                <div class="cal-nav-btns">
+                    <button type="button" id="cal-prev-month" class="cal-nav-btn" aria-label="Previous month">‹</button>
+                    <button type="button" id="cal-next-month" class="cal-nav-btn" aria-label="Next month">›</button>
+                </div>
+            </div>
+            <div class="cal-weekdays">
+                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+            <div id="cal-days-grid" class="cal-days-grid"></div>
+            <div class="cal-modal-footer">
+                <span class="cal-footer-note">Future dates disabled</span>
+                <div class="cal-footer-actions">
+                    <button type="button" id="cal-btn-today" class="cal-action-btn">Today</button>
+                    <button type="button" id="cal-btn-cancel" class="cal-action-btn">Cancel</button>
+                    <button type="button" id="cal-btn-ok" class="cal-action-btn">OK</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -3238,7 +3449,7 @@
                         <div class="tx-right" style="flex-direction:column; align-items:flex-end; gap:5px;">
                             <span class="tx-amount ${isPending ? "" : "credit"}">${formatINR(tx.amount)}</span>
                             ${isPending
-                                ? `<button type="button" class="btn-mark-received" data-rec-id="${escapeHTML(tx.id)}">✅ Received</button>`
+                                ? `<button type="button" class="btn-mark-received" data-rec-id="${escapeHTML(tx.id)}">Mark Paid</button>`
                                 : `<button type="button" class="btn-mark-pending" data-undo-id="${escapeHTML(tx.id)}">↩️ Undo</button>`}
                         </div>
                     `;
@@ -3763,6 +3974,145 @@
                     renderHistoryView();
                 });
                 document.getElementById("btn-download-csv").addEventListener("click", handleDownloadCSV);
+
+                /* ============================================================================
+                   CUSTOM IN-APP CALENDAR CONTROLLER (Blocks Future Dates Everywhere)
+                   ============================================================================ */
+                const calOverlay = document.getElementById("custom-cal-overlay");
+                const calSelectedText = document.getElementById("cal-modal-selected");
+                const calMonthLabel = document.getElementById("cal-month-label");
+                const calDaysGrid = document.getElementById("cal-days-grid");
+                const calPrevBtn = document.getElementById("cal-prev-month");
+                const calNextBtn = document.getElementById("cal-next-month");
+                const calTodayBtn = document.getElementById("cal-btn-today");
+                const calCancelBtn = document.getElementById("cal-btn-cancel");
+                const calOkBtn = document.getElementById("cal-btn-ok");
+
+                const CAL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                let calTargetInput = null;
+                let calTempValue = getTodayISO();
+                let calViewYear = new Date().getFullYear();
+                let calViewMonth = new Date().getMonth();
+
+                function renderCustomCalendar() {
+                    const todayIso = getTodayISO();
+                    const [tY, tM, tD] = todayIso.split("-").map(Number);
+
+                    calMonthLabel.textContent = `${CAL_MONTHS[calViewMonth]} ${calViewYear}`;
+                    calSelectedText.textContent = `${formatReadableDate(calTempValue)} ${calTempValue.slice(0, 4)}`;
+
+                    // Disable next-month arrow if already on current month (or later)
+                    calNextBtn.disabled = (calViewYear > tY) || (calViewYear === tY && calViewMonth >= (tM - 1));
+
+                    calDaysGrid.innerHTML = "";
+                    const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+                    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+                    for (let i = 0; i < firstDay; i++) {
+                        const empty = document.createElement("div");
+                        empty.className = "cal-day-empty";
+                        calDaysGrid.appendChild(empty);
+                    }
+
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                        const isFuture = iso > todayIso;
+                        const isToday = iso === todayIso;
+                        const isSelected = iso === calTempValue;
+
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "cal-day-btn" +
+                            (isFuture ? " is-future" : "") +
+                            (isToday ? " is-today" : "") +
+                            (isSelected ? " is-selected" : "");
+                        btn.textContent = String(day);
+                        if (isFuture) {
+                            btn.disabled = true;
+                        } else {
+                            btn.addEventListener("click", () => {
+                                calTempValue = iso;
+                                renderCustomCalendar();
+                            });
+                        }
+                        calDaysGrid.appendChild(btn);
+                    }
+                }
+
+                function openCustomCalendar(inputEl) {
+                    if (!inputEl || inputEl.disabled) return;
+                    calTargetInput = inputEl;
+                    const startVal = clampToToday(inputEl.value || getTodayISO());
+                    calTempValue = startVal;
+                    const parts = startVal.split("-").map(Number);
+                    calViewYear = parts[0];
+                    calViewMonth = parts[1] - 1;
+                    renderCustomCalendar();
+                    calOverlay.classList.add("open");
+                }
+
+                function closeCustomCalendar() {
+                    calOverlay.classList.remove("open");
+                    calTargetInput = null;
+                }
+
+                calPrevBtn.addEventListener("click", () => {
+                    calViewMonth--;
+                    if (calViewMonth < 0) {
+                        calViewMonth = 11;
+                        calViewYear--;
+                    }
+                    renderCustomCalendar();
+                });
+
+                calNextBtn.addEventListener("click", () => {
+                    const [tY, tM] = getTodayISO().split("-").map(Number);
+                    if (calViewYear > tY || (calViewYear === tY && calViewMonth >= (tM - 1))) return;
+                    calViewMonth++;
+                    if (calViewMonth > 11) {
+                        calViewMonth = 0;
+                        calViewYear++;
+                    }
+                    renderCustomCalendar();
+                });
+
+                calTodayBtn.addEventListener("click", () => {
+                    const today = getTodayISO();
+                    calTempValue = today;
+                    const [tY, tM] = today.split("-").map(Number);
+                    calViewYear = tY;
+                    calViewMonth = tM - 1;
+                    renderCustomCalendar();
+                });
+
+                calCancelBtn.addEventListener("click", closeCustomCalendar);
+
+                calOkBtn.addEventListener("click", () => {
+                    if (calTargetInput) {
+                        const safeVal = clampToToday(calTempValue);
+                        calTargetInput.value = safeVal;
+                        calTargetInput.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                    closeCustomCalendar();
+                });
+
+                calOverlay.addEventListener("click", e => {
+                    if (e.target === calOverlay) closeCustomCalendar();
+                });
+
+                // Intercept native date picker click on ALL 5 calendar inputs
+                ["input-date", "input-savings-date", "input-lent-date", "cat-date-picker", "history-date-picker"].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.setAttribute("readonly", "readonly");
+                    const intercept = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openCustomCalendar(el);
+                    };
+                    el.addEventListener("click", intercept);
+                    el.addEventListener("mousedown", intercept);
+                });
 
                 syncFromGoogleSheet(false);
             }
