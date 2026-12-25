@@ -2269,7 +2269,7 @@
                 <div class="lent-form-box">
                     <div class="section-label" style="color: #1e40af; margin-bottom: 10px;">
                         <span>Add Amount Given to Someone</span>
-                        <span style="text-transform:none; font-size:11px; color:#2563eb;">Separate from expenses</span>
+                        <span style="text-transform:none; font-size:11px; color:#2563eb;">Links to Opening Bal</span>
                     </div>
 
                     <div class="person-toggle-grid" style="margin-bottom: 12px;">
@@ -2347,6 +2347,66 @@
                 <span class="nav-tab-label">Pending</span>
             </button>
         </nav>
+    </div>
+
+    <!-- Collect Pending Payment Modal (Account Transfer / PhonePe vs Cash Taken) -->
+    <div id="collect-lent-overlay" class="edit-modal-overlay" role="dialog" aria-modal="true" aria-label="Collect Pending Amount">
+        <div class="edit-modal">
+            <div class="edit-modal-header">
+                <div class="edit-modal-title">✅ Mark Pending as Paid</div>
+                <button type="button" id="collect-modal-close" class="edit-modal-close" aria-label="Close">×</button>
+            </div>
+
+            <div id="collect-summary-banner" style="background:#eff6ff; border:1.5px solid #bfdbfe; color:#1e3a8a; border-radius:12px; padding:10px 12px; font-size:13px; font-weight:700; margin-bottom:12px; text-align:center;">
+                Collecting ₹0
+            </div>
+
+            <div class="section-label" style="margin-bottom:6px;">
+                <span>How was it collected back?</span>
+            </div>
+            <div class="person-toggle-grid" style="margin-bottom:12px;">
+                <button type="button" id="collect-mode-online" class="person-pill selected-omuuu" data-cmode="PhonePe">
+                    <span>📱</span><span>Account Transfer (PhonePe)</span>
+                </button>
+                <button type="button" id="collect-mode-cash" class="person-pill" data-cmode="Cash Taken">
+                    <span>💵</span><span>Cash Taken</span>
+                </button>
+            </div>
+
+            <!-- Shown when Account Transfer / PhonePe is selected -->
+            <div id="collect-online-section" style="margin-bottom:12px;">
+                <div class="section-label" style="margin-bottom:6px;">
+                    <span>Which PhonePe received the money?</span>
+                </div>
+                <div class="person-toggle-grid" style="margin-bottom:6px;">
+                    <button type="button" id="collect-who-sushma" class="person-pill selected-sushma" data-cwho="Sushma">
+                        <span>👩</span><span>Sushma</span>
+                    </button>
+                    <button type="button" id="collect-who-omuuu" class="person-pill" data-cwho="Omuuu">
+                        <span>👨</span><span>Omuuu</span>
+                    </button>
+                </div>
+                <div style="font-size:11px; color:#059669; font-weight:700; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:7px 10px;">
+                    ➕ This will increase the selected person's Opening Balance by this exact amount.
+                </div>
+            </div>
+
+            <!-- Shown when Cash Taken is selected -->
+            <div id="collect-cash-section" style="display:none; margin-bottom:12px;">
+                <div class="field-group">
+                    <label for="collect-cash-note">Cash Note (Optional)</label>
+                    <input type="text" id="collect-cash-note" class="text-input" maxlength="60" placeholder="e.g., Kept in purse, given to Omuuu" />
+                </div>
+                <div style="font-size:11px; color:#475569; font-weight:600; margin-top:6px;">
+                    ℹ️ Cash taken will NOT change your online Opening Balance.
+                </div>
+            </div>
+
+            <div class="edit-modal-actions">
+                <button type="button" id="collect-btn-cancel" class="btn-cancel-edit">Cancel</button>
+                <button type="button" id="collect-btn-confirm" class="btn-save balance-save" style="padding:12px; font-size:14px;">✓ Confirm Received</button>
+            </div>
+        </div>
     </div>
 
     <!-- Edit Entry Modal (Available from Home Page & History) -->
@@ -3003,8 +3063,13 @@
                     .filter(tx => !isOpeningBalanceRow(tx) && !isSavingsRow(tx) && !isLentRow(tx) && !isNetCashRow(tx))
                     .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
 
-                const remaining = openingTotal - onlineSpentTotal;
-                return { openingTotal, omuuuOpening, spentTotal, onlineSpentTotal, remaining };
+                // Pending (lent) entries paid online ALSO deduct from Remaining Opening Balance until marked Paid / Received
+                const lentPendingOnlineTotal = filteredList
+                    .filter(tx => isLentPendingRow(tx) && !isNetCashRow(tx))
+                    .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+
+                const remaining = openingTotal - onlineSpentTotal - lentPendingOnlineTotal;
+                return { openingTotal, omuuuOpening, spentTotal, onlineSpentTotal, lentPendingOnlineTotal, remaining };
             }
 
             function updateTopTotals() {
@@ -3633,7 +3698,7 @@
                     `;
                     const recBtn = card.querySelector(".btn-mark-received");
                     if (recBtn) {
-                        recBtn.addEventListener("click", () => handleMarkLentReceived(tx, recBtn));
+                        recBtn.addEventListener("click", () => openCollectLentModal(tx, recBtn));
                     }
                     const undoBtn = card.querySelector(".btn-mark-pending");
                     if (undoBtn) {
@@ -3678,6 +3743,7 @@
                 saveEntriesToStorage();
                 amtInput.value = "";
                 toInput.value = "";
+                updateTopTotals();
                 renderLentView();
                 showToast(`Saved ${formatINR(newEntry.amount)} pending (${newEntry.person})`, "🤝");
 
@@ -3703,33 +3769,177 @@
                 }
             }
 
-            async function handleMarkLentReceived(tx, btnEl) {
+            let collectingLentTx = null;
+            let collectingLentBtn = null;
+            let collectMode = "PhonePe";     // "PhonePe" | "Cash Taken"
+            let collectRecipient = deviceOwner || "Sushma";
+
+            function updateCollectModalUI() {
+                const onlineBtn = document.getElementById("collect-mode-online");
+                const cashBtn = document.getElementById("collect-mode-cash");
+                const onlineSec = document.getElementById("collect-online-section");
+                const cashSec = document.getElementById("collect-cash-section");
+                const sushBtn = document.getElementById("collect-who-sushma");
+                const omuBtn = document.getElementById("collect-who-omuuu");
+
+                if (onlineBtn) {
+                    onlineBtn.classList.remove("selected-omuuu", "selected-sushma");
+                    if (collectMode === "PhonePe") onlineBtn.classList.add("selected-omuuu");
+                }
+                if (cashBtn) {
+                    cashBtn.classList.remove("selected-omuuu", "selected-sushma");
+                    if (collectMode === "Cash Taken") cashBtn.classList.add("selected-sushma");
+                }
+                if (onlineSec) onlineSec.style.display = (collectMode === "PhonePe") ? "block" : "none";
+                if (cashSec) cashSec.style.display = (collectMode === "Cash Taken") ? "block" : "none";
+
+                if (sushBtn) {
+                    sushBtn.classList.remove("selected-sushma", "selected-omuuu");
+                    if (collectRecipient === "Sushma") sushBtn.classList.add("selected-sushma");
+                }
+                if (omuBtn) {
+                    omuBtn.classList.remove("selected-sushma", "selected-omuuu");
+                    if (collectRecipient === "Omuuu") omuBtn.classList.add("selected-omuuu");
+                }
+            }
+
+            function openCollectLentModal(tx, btnEl) {
+                collectingLentTx = tx;
+                collectingLentBtn = btnEl;
+                collectMode = "PhonePe";
+                collectRecipient = tx.person || deviceOwner || "Sushma";
+
+                const banner = document.getElementById("collect-summary-banner");
+                if (banner) {
+                    const whoName = tx.note && tx.note.trim() ? tx.note.trim() : "Pending Entry";
+                    banner.textContent = `Collecting ${formatINR(tx.amount)} from ${whoName}`;
+                }
+                const cashNoteEl = document.getElementById("collect-cash-note");
+                if (cashNoteEl) cashNoteEl.value = "";
+
+                updateCollectModalUI();
+                const overlay = document.getElementById("collect-lent-overlay");
+                if (overlay) overlay.classList.add("open");
+            }
+
+            function closeCollectLentModal() {
+                const overlay = document.getElementById("collect-lent-overlay");
+                if (overlay) overlay.classList.remove("open");
+                collectingLentTx = null;
+                collectingLentBtn = null;
+            }
+
+            async function confirmCollectLent() {
+                if (!collectingLentTx) return;
+                const tx = collectingLentTx;
+                const btnEl = collectingLentBtn;
+                const confirmBtn = document.getElementById("collect-btn-confirm");
+                if (confirmBtn) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = "⏳ Saving...";
+                }
                 if (btnEl) {
                     btnEl.disabled = true;
                     btnEl.textContent = "⏳ Updating...";
                 }
-                tx.category = LENT_RECEIVED_CAT;
-                saveEntriesToStorage();
-                renderLentView();
-                showToast(`Marked ${formatINR(tx.amount)} as Received!`, "✅");
 
-                if (isSyncEnabled()) {
-                    try {
-                        await pushActionToSheet({ action: "delete", id: String(tx.id) });
-                        await pushActionToSheet({
-                            action: "add",
-                            entry: {
-                                id: tx.id,
-                                date: tx.date,
-                                person: tx.person,
-                                amount: tx.amount,
-                                category: LENT_RECEIVED_CAT,
-                                mode: tx.app,
-                                note: tx.note
-                            }
-                        });
-                    } finally {
-                        if (btnEl) btnEl.disabled = false;
+                const cashNote = (document.getElementById("collect-cash-note")?.value || "").trim();
+                const baseNote = (tx.note || "Given to someone").replace(/\s*\[Collected via .*?\]/g, "").trim();
+                const linkedBalId = "lentbal_" + tx.id;
+
+                tx.category = LENT_RECEIVED_CAT;
+
+                if (collectMode === "PhonePe") {
+                    tx.app = "PhonePe";
+                    tx.note = `${baseNote} [Collected via ${collectRecipient} PhonePe]`;
+
+                    // Create linked Opening Balance credit entry for the chosen PhonePe owner
+                    const balEntry = {
+                        id: linkedBalId,
+                        person: collectRecipient,
+                        amount: Number(tx.amount) || 0,
+                        category: OPENING_BALANCE_CAT,
+                        app: "PhonePe",
+                        note: `Received from Pending: ${baseNote}`,
+                        date: getTodayISO(),
+                        isSample: false
+                    };
+                    // Avoid duplicate if somehow present
+                    entries = entries.filter(e => String(e.id) !== linkedBalId);
+                    entries.unshift(balEntry);
+
+                    saveEntriesToStorage();
+                    closeCollectLentModal();
+                    refreshAllViews();
+                    showToast(`Added ${formatINR(tx.amount)} to ${collectRecipient}'s Opening Balance!`, "💰");
+
+                    if (isSyncEnabled()) {
+                        try {
+                            await pushActionToSheet({ action: "delete", id: String(tx.id) });
+                            await pushActionToSheet({
+                                action: "add",
+                                entry: {
+                                    id: tx.id,
+                                    date: tx.date,
+                                    person: tx.person,
+                                    amount: tx.amount,
+                                    category: LENT_RECEIVED_CAT,
+                                    mode: tx.app,
+                                    note: tx.note
+                                }
+                            });
+                            await pushActionToSheet({
+                                action: "add",
+                                entry: {
+                                    id: balEntry.id,
+                                    date: balEntry.date,
+                                    person: balEntry.person,
+                                    amount: balEntry.amount,
+                                    category: balEntry.category,
+                                    mode: balEntry.app,
+                                    note: balEntry.note
+                                }
+                            });
+                        } finally {
+                            if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = "✓ Confirm Received"; }
+                            if (btnEl) btnEl.disabled = false;
+                        }
+                    } else {
+                        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = "✓ Confirm Received"; }
+                    }
+                } else {
+                    // Cash Taken: Net Cash does NOT increase or decrease online Opening Balance
+                    tx.app = "Net Cash";
+                    tx.note = cashNote
+                        ? `${baseNote} [Collected via Cash: ${cashNote}]`
+                        : `${baseNote} [Collected via Cash]`;
+
+                    saveEntriesToStorage();
+                    closeCollectLentModal();
+                    refreshAllViews();
+                    showToast(`Marked ${formatINR(tx.amount)} as Received (Cash)!`, "💵");
+
+                    if (isSyncEnabled()) {
+                        try {
+                            await pushActionToSheet({ action: "delete", id: String(tx.id) });
+                            await pushActionToSheet({
+                                action: "add",
+                                entry: {
+                                    id: tx.id,
+                                    date: tx.date,
+                                    person: tx.person,
+                                    amount: tx.amount,
+                                    category: LENT_RECEIVED_CAT,
+                                    mode: tx.app,
+                                    note: tx.note
+                                }
+                            });
+                        } finally {
+                            if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = "✓ Confirm Received"; }
+                            if (btnEl) btnEl.disabled = false;
+                        }
+                    } else {
+                        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = "✓ Confirm Received"; }
                     }
                 }
             }
@@ -3739,13 +3949,23 @@
                     btnEl.disabled = true;
                     btnEl.textContent = "⏳ Updating...";
                 }
+                const linkedBalId = "lentbal_" + tx.id;
+                const hadLinkedBal = entries.some(e => String(e.id) === linkedBalId);
+
+                // Remove any linked PhonePe Opening Balance credit created when marked Paid
+                entries = entries.filter(e => String(e.id) !== linkedBalId);
+
                 tx.category = LENT_PENDING_CAT;
+                tx.note = (tx.note || "Given to someone").replace(/\s*\[Collected via .*?\]/g, "").trim();
                 saveEntriesToStorage();
-                renderLentView();
+                refreshAllViews();
                 showToast(`Moved ${formatINR(tx.amount)} back to Pending!`, "↩️");
 
                 if (isSyncEnabled()) {
                     try {
+                        if (hadLinkedBal) {
+                            await pushActionToSheet({ action: "delete", id: linkedBalId });
+                        }
                         await pushActionToSheet({ action: "delete", id: String(tx.id) });
                         await pushActionToSheet({
                             action: "add",
@@ -4426,6 +4646,27 @@
                     el.addEventListener("click", intercept);
                     el.addEventListener("mousedown", intercept);
                 });
+
+                const colOnlineBtn = document.getElementById("collect-mode-online");
+                const colCashBtn = document.getElementById("collect-mode-cash");
+                const colSushBtn = document.getElementById("collect-who-sushma");
+                const colOmuBtn = document.getElementById("collect-who-omuuu");
+                const colCloseBtn = document.getElementById("collect-modal-close");
+                const colCancelBtn = document.getElementById("collect-btn-cancel");
+                const colConfirmBtn = document.getElementById("collect-btn-confirm");
+                const colOverlay = document.getElementById("collect-lent-overlay");
+                if (colOnlineBtn) colOnlineBtn.addEventListener("click", () => { collectMode = "PhonePe"; updateCollectModalUI(); });
+                if (colCashBtn) colCashBtn.addEventListener("click", () => { collectMode = "Cash Taken"; updateCollectModalUI(); });
+                if (colSushBtn) colSushBtn.addEventListener("click", () => { collectRecipient = "Sushma"; updateCollectModalUI(); });
+                if (colOmuBtn) colOmuBtn.addEventListener("click", () => { collectRecipient = "Omuuu"; updateCollectModalUI(); });
+                if (colCloseBtn) colCloseBtn.addEventListener("click", closeCollectLentModal);
+                if (colCancelBtn) colCancelBtn.addEventListener("click", closeCollectLentModal);
+                if (colConfirmBtn) colConfirmBtn.addEventListener("click", confirmCollectLent);
+                if (colOverlay) {
+                    colOverlay.addEventListener("click", e => {
+                        if (e.target === colOverlay) closeCollectLentModal();
+                    });
+                }
 
                 const editCloseBtn = document.getElementById("edit-modal-close");
                 const editCancelBtn = document.getElementById("edit-btn-cancel");
