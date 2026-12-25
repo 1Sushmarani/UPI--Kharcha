@@ -2070,7 +2070,13 @@
                         <span>Select Category</span>
                         <span id="selected-cat-label" class="highlight">Groceries</span>
                     </div>
-                    <div id="category-grid" class="category-grid"></div>
+                    <button type="button" id="btn-open-cat-picker" class="text-input" style="display:flex; align-items:center; justify-content:space-between; width:100%; margin-bottom:15px; padding:12px 14px; font-weight:700; cursor:pointer; background:#ffffff; border:1.5px solid var(--border-color); border-radius:var(--radius-md);">
+                        <span id="cat-picker-btn-content" style="display:flex; align-items:center; gap:9px;">
+                            <span style="width:30px; height:30px; border-radius:8px; background:#dcfce7; color:#15803d; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">🛒</span>
+                            <span>Groceries</span>
+                        </span>
+                        <span style="color:var(--text-muted); font-size:13px; font-weight:800;">▼</span>
+                    </button>
                 </div>
 
                 <!-- Merchant / Note & Date Picker -->
@@ -2347,6 +2353,17 @@
                 <span class="nav-tab-label">Pending</span>
             </button>
         </nav>
+    </div>
+
+    <!-- Category Picker Popup Modal (Clean alternative to showing all 9 buttons on Add tab) -->
+    <div id="cat-picker-overlay" class="edit-modal-overlay" role="dialog" aria-modal="true" aria-label="Select Category">
+        <div class="edit-modal">
+            <div class="edit-modal-header">
+                <div class="edit-modal-title">Select Category</div>
+                <button type="button" id="cat-picker-close" class="edit-modal-close" aria-label="Close">×</button>
+            </div>
+            <div id="category-grid" class="category-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 4px;"></div>
+        </div>
     </div>
 
     <!-- Collect Pending Payment Modal (Account Transfer / PhonePe vs Cash Taken) -->
@@ -3018,8 +3035,23 @@
                 });
             }
 
+            function updateCategoryPickerButton() {
+                const meta = getCategoryMeta(selectedCategory);
+                const lbl = document.getElementById("selected-cat-label");
+                if (lbl) lbl.textContent = meta.label;
+                const btnContent = document.getElementById("cat-picker-btn-content");
+                if (btnContent) {
+                    btnContent.innerHTML = `
+                        <span style="width:30px; height:30px; border-radius:8px; background:${meta.bg}; color:${meta.color}; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">${meta.icon}</span>
+                        <span>${escapeHTML(meta.label)}</span>
+                    `;
+                }
+            }
+
             function renderCategorySelector() {
+                updateCategoryPickerButton();
                 const container = document.getElementById("category-grid");
+                if (!container) return;
                 container.innerHTML = "";
 
                 CATEGORIES.forEach(cat => {
@@ -3032,8 +3064,9 @@
                     `;
                     btn.addEventListener("click", () => {
                         selectedCategory = cat.id;
-                        document.getElementById("selected-cat-label").textContent = cat.label;
                         renderCategorySelector();
+                        const overlay = document.getElementById("cat-picker-overlay");
+                        if (overlay) overlay.classList.remove("open");
                     });
                     container.appendChild(btn);
                 });
@@ -4646,6 +4679,24 @@
                     el.addEventListener("click", intercept);
                     el.addEventListener("mousedown", intercept);
                 });
+
+                const catPickerBtn = document.getElementById("btn-open-cat-picker");
+                const catPickerOverlay = document.getElementById("cat-picker-overlay");
+                const catPickerClose = document.getElementById("cat-picker-close");
+                if (catPickerBtn && catPickerOverlay) {
+                    catPickerBtn.addEventListener("click", () => {
+                        renderCategorySelector();
+                        catPickerOverlay.classList.add("open");
+                    });
+                }
+                if (catPickerClose && catPickerOverlay) {
+                    catPickerClose.addEventListener("click", () => catPickerOverlay.classList.remove("open"));
+                }
+                if (catPickerOverlay) {
+                    catPickerOverlay.addEventListener("click", e => {
+                        if (e.target === catPickerOverlay) catPickerOverlay.classList.remove("open");
+                    });
+                }
 
                 const colOnlineBtn = document.getElementById("collect-mode-online");
                 const colCashBtn = document.getElementById("collect-mode-cash");
