@@ -2988,7 +2988,7 @@
                 labelEl.textContent = selectedPerson === "Sushma" ? "👩 Sushma" : "👨 Omuuu";
                 labelEl.style.color = selectedPerson === "Sushma" ? "#be185d" : "#1d4ed8";
 
-                document.querySelectorAll(".person-pill").forEach(btn => {
+                document.querySelectorAll("#person-toggle-grid .person-pill").forEach(btn => {
                     const who = btn.dataset.who;
                     btn.classList.remove("selected-sushma", "selected-omuuu");
                     if (who === selectedPerson) {
@@ -4369,7 +4369,7 @@
                 const modeTabCredit = document.getElementById("mode-tab-credit");
                 if (modeTabCredit) modeTabCredit.addEventListener("click", () => setEntryMode("credit"));
 
-                document.querySelectorAll(".person-pill").forEach(btn => {
+                document.querySelectorAll("#person-toggle-grid .person-pill").forEach(btn => {
                     btn.addEventListener("click", () => {
                         if (deviceOwner && btn.dataset.who !== deviceOwner) return;
                         selectedPerson = btn.dataset.who;
