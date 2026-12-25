@@ -2061,19 +2061,23 @@
                 <!-- Expense-Only Selectors (Paid Via + 8 Categories) -->
                 <div id="expense-only-fields">
                     <div class="section-label">
-                        <span>Paid Via</span>
-                        <span id="selected-app-label" class="highlight">PhonePe</span>
+                        <span>Paid Via <span style="color:var(--danger);">*</span></span>
+                        <span id="selected-app-label" class="highlight" style="color:var(--text-muted);">Required</span>
                     </div>
-                    <div id="app-grid" class="app-grid"></div>
+                    <button type="button" id="btn-open-app-picker" class="text-input" style="display:flex; align-items:center; justify-content:space-between; width:100%; margin-bottom:15px; padding:12px 14px; font-weight:700; cursor:pointer; background:#ffffff; border:1.5px solid var(--border-color); border-radius:var(--radius-md);">
+                        <span id="app-picker-btn-content" style="display:flex; align-items:center; gap:9px; color:var(--text-muted);">
+                            <span>Select Payment Mode</span>
+                        </span>
+                        <span style="color:var(--text-muted); font-size:13px; font-weight:800;">▼</span>
+                    </button>
 
                     <div class="section-label">
-                        <span>Select Category</span>
-                        <span id="selected-cat-label" class="highlight">Groceries</span>
+                        <span>Select Category <span style="color:var(--danger);">*</span></span>
+                        <span id="selected-cat-label" class="highlight" style="color:var(--text-muted);">Required</span>
                     </div>
                     <button type="button" id="btn-open-cat-picker" class="text-input" style="display:flex; align-items:center; justify-content:space-between; width:100%; margin-bottom:15px; padding:12px 14px; font-weight:700; cursor:pointer; background:#ffffff; border:1.5px solid var(--border-color); border-radius:var(--radius-md);">
-                        <span id="cat-picker-btn-content" style="display:flex; align-items:center; gap:9px;">
-                            <span style="width:30px; height:30px; border-radius:8px; background:#dcfce7; color:#15803d; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">🛒</span>
-                            <span>Groceries</span>
+                        <span id="cat-picker-btn-content" style="display:flex; align-items:center; gap:9px; color:var(--text-muted);">
+                            <span>Select Category</span>
                         </span>
                         <span style="color:var(--text-muted); font-size:13px; font-weight:800;">▼</span>
                     </button>
@@ -2355,6 +2359,17 @@
         </nav>
     </div>
 
+    <!-- Paid Via Picker Popup Modal -->
+    <div id="app-picker-overlay" class="edit-modal-overlay" role="dialog" aria-modal="true" aria-label="Select Payment Mode">
+        <div class="edit-modal">
+            <div class="edit-modal-header">
+                <div class="edit-modal-title">Paid Via</div>
+                <button type="button" id="app-picker-close" class="edit-modal-close" aria-label="Close">×</button>
+            </div>
+            <div id="app-grid" class="app-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 4px;"></div>
+        </div>
+    </div>
+
     <!-- Category Picker Popup Modal (Clean alternative to showing all 9 buttons on Add tab) -->
     <div id="cat-picker-overlay" class="edit-modal-overlay" role="dialog" aria-modal="true" aria-label="Select Category">
         <div class="edit-modal">
@@ -2565,8 +2580,8 @@
             let deviceOwner = localStorage.getItem(DEVICE_OWNER_KEY) || "";
             let selectedPerson = deviceOwner || "Sushma";
             let personFilter = "All";
-            let selectedApp = "PhonePe";
-            let selectedCategory = "Groceries";
+            let selectedApp = "";
+            let selectedCategory = "";
             let selectedSavingsMode = "PhonePe";
             let activeTab = "add";
             let periodFilter = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
@@ -3017,8 +3032,27 @@
                 updatePersonLockState();
             }
 
+            function updateAppPickerButton() {
+                const lbl = document.getElementById("selected-app-label");
+                const btnContent = document.getElementById("app-picker-btn-content");
+                const btnEl = document.getElementById("btn-open-app-picker");
+                const app = PAYMENT_APPS.find(a => a.id === selectedApp);
+                if (!app) {
+                    if (lbl) { lbl.textContent = "Required"; lbl.style.color = "var(--text-muted)"; }
+                    if (btnContent) btnContent.innerHTML = `<span style="color:var(--text-muted);">Select Payment Mode</span>`;
+                    return;
+                }
+                if (btnEl) btnEl.style.borderColor = "var(--border-color)";
+                if (lbl) { lbl.textContent = app.label; lbl.style.color = "var(--brand-primary)"; }
+                if (btnContent) {
+                    btnContent.innerHTML = `<span class="app-dot" style="background:${app.dotColor}; width:12px; height:12px;"></span><span style="color:var(--text-primary);">${escapeHTML(app.label)}</span>`;
+                }
+            }
+
             function renderPaymentApps() {
+                updateAppPickerButton();
                 const container = document.getElementById("app-grid");
+                if (!container) return;
                 container.innerHTML = "";
 
                 PAYMENT_APPS.forEach(app => {
@@ -3028,22 +3062,30 @@
                     btn.innerHTML = `<span class="app-dot" style="background:${app.dotColor}"></span><span>${app.label}</span>`;
                     btn.addEventListener("click", () => {
                         selectedApp = app.id;
-                        document.getElementById("selected-app-label").textContent = app.label;
                         renderPaymentApps();
+                        const overlay = document.getElementById("app-picker-overlay");
+                        if (overlay) overlay.classList.remove("open");
                     });
                     container.appendChild(btn);
                 });
             }
 
             function updateCategoryPickerButton() {
-                const meta = getCategoryMeta(selectedCategory);
                 const lbl = document.getElementById("selected-cat-label");
-                if (lbl) lbl.textContent = meta.label;
                 const btnContent = document.getElementById("cat-picker-btn-content");
+                const btnEl = document.getElementById("btn-open-cat-picker");
+                const meta = CATEGORIES.find(c => c.id === selectedCategory);
+                if (!meta) {
+                    if (lbl) { lbl.textContent = "Required"; lbl.style.color = "var(--text-muted)"; }
+                    if (btnContent) btnContent.innerHTML = `<span style="color:var(--text-muted);">Select Category</span>`;
+                    return;
+                }
+                if (btnEl) btnEl.style.borderColor = "var(--border-color)";
+                if (lbl) { lbl.textContent = meta.label; lbl.style.color = "var(--brand-primary)"; }
                 if (btnContent) {
                     btnContent.innerHTML = `
                         <span style="width:30px; height:30px; border-radius:8px; background:${meta.bg}; color:${meta.color}; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">${meta.icon}</span>
-                        <span>${escapeHTML(meta.label)}</span>
+                        <span style="color:var(--text-primary);">${escapeHTML(meta.label)}</span>
                     `;
                 }
             }
@@ -4202,6 +4244,22 @@
 
                 const isCredit = entryType === "credit";
                 const isBalance = entryType === "balance" || isCredit;
+
+                if (!isBalance) {
+                    if (!selectedApp) {
+                        const appBtn = document.getElementById("btn-open-app-picker");
+                        if (appBtn) appBtn.style.borderColor = "var(--danger)";
+                        showToast("Please select Paid Via (Payment Mode)", "⚠️");
+                        return;
+                    }
+                    if (!selectedCategory) {
+                        const catBtn = document.getElementById("btn-open-cat-picker");
+                        if (catBtn) catBtn.style.borderColor = "var(--danger)";
+                        showToast("Please select a Category", "⚠️");
+                        return;
+                    }
+                }
+
                 const newEntry = {
                     id: (isBalance ? "bal_" : "tx_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                     person: selectedPerson,
@@ -4221,6 +4279,11 @@
 
                 if (isBalance) {
                     setEntryMode("expense");
+                } else {
+                    selectedApp = "";
+                    selectedCategory = "";
+                    renderPaymentApps();
+                    renderCategorySelector();
                 }
 
                 refreshAllViews();
@@ -4679,6 +4742,24 @@
                     el.addEventListener("click", intercept);
                     el.addEventListener("mousedown", intercept);
                 });
+
+                const appPickerBtn = document.getElementById("btn-open-app-picker");
+                const appPickerOverlay = document.getElementById("app-picker-overlay");
+                const appPickerClose = document.getElementById("app-picker-close");
+                if (appPickerBtn && appPickerOverlay) {
+                    appPickerBtn.addEventListener("click", () => {
+                        renderPaymentApps();
+                        appPickerOverlay.classList.add("open");
+                    });
+                }
+                if (appPickerClose && appPickerOverlay) {
+                    appPickerClose.addEventListener("click", () => appPickerOverlay.classList.remove("open"));
+                }
+                if (appPickerOverlay) {
+                    appPickerOverlay.addEventListener("click", e => {
+                        if (e.target === appPickerOverlay) appPickerOverlay.classList.remove("open");
+                    });
+                }
 
                 const catPickerBtn = document.getElementById("btn-open-cat-picker");
                 const catPickerOverlay = document.getElementById("cat-picker-overlay");
